@@ -21,24 +21,225 @@ const ASSETS = path.join(__dirname, "assets"); // sprites + map images are saved
 for (const d of ["sprites", "maps"])
   fs.mkdirSync(path.join(ASSETS, d), { recursive: true });
 
-const User = mongoose.model("User", new mongoose.Schema({
-  fullName: { type: String, required: true, trim: true },
-  key: { type: String, unique: true, required: true, lowercase: true, index: true },
-  hash: { type: String, required: true },
-  role: { type: String, enum: ["student", "teacher", "staff", "admin"], default: "student", index: true },
-  progress: { type: Object, default: {} }, lastSeen: Date,
-  phone: String, email: String, hourlyRate: { type: Number, default: 0, min: 0 }, active: { type: Boolean, default: true },
-}, { minimize: false, timestamps: true }));
-const Course = mongoose.model("Course", new mongoose.Schema({ title: {type:String,required:true}, description:String, fee:{type:Number,default:0,min:0}, billing:{type:String,enum:["monthly","course","both"],default:"course"}, durationMonths:{type:Number,default:1}, active:{type:Boolean,default:true} }, {timestamps:true}));
-const Enrollment = mongoose.model("Enrollment", new mongoose.Schema({ student:{type:mongoose.Schema.Types.ObjectId,ref:"User",required:true,index:true}, course:{type:mongoose.Schema.Types.ObjectId,ref:"Course",required:true}, billing:{type:String,enum:["monthly","course"],required:true}, startDate:{type:Date,required:true}, endDate:Date, agreedFee:{type:Number,required:true,min:0}, status:{type:String,enum:["pending","active","suspended","completed","cancelled"],default:"active",index:true}, notes:String }, {timestamps:true}));
-const Attendance = mongoose.model("Attendance", new mongoose.Schema({ student:{type:mongoose.Schema.Types.ObjectId,ref:"User",required:true,index:true}, course:{type:mongoose.Schema.Types.ObjectId,ref:"Course"}, date:{type:String,required:true,index:true}, status:{type:String,enum:["present","absent","late","excused"],required:true}, source:{type:String,enum:["manual","session"],default:"manual"}, checkIn:Date, checkOut:Date, durationMinutes:{type:Number,default:0}, note:String, markedBy:{type:mongoose.Schema.Types.ObjectId,ref:"User"} }, {timestamps:true}));
-Attendance.schema.index({student:1,date:1,course:1},{unique:true,sparse:true});
-const ActivitySession = mongoose.model("ActivitySession", new mongoose.Schema({ user:{type:mongoose.Schema.Types.ObjectId,ref:"User",required:true,index:true}, startedAt:{type:Date,default:Date.now}, lastHeartbeat:{type:Date,default:Date.now}, endedAt:Date, durationMinutes:{type:Number,default:0}, status:{type:String,enum:["active","closed"],default:"active",index:true} },{timestamps:true}));
-const Payment = mongoose.model("Payment", new mongoose.Schema({ student:{type:mongoose.Schema.Types.ObjectId,ref:"User",required:true,index:true}, enrollment:{type:mongoose.Schema.Types.ObjectId,ref:"Enrollment"}, amount:{type:Number,required:true,min:0.01}, date:{type:Date,default:Date.now}, method:{type:String,enum:["cash","bank_transfer","card","other"],default:"cash"}, reference:String, note:String, receivedBy:{type:mongoose.Schema.Types.ObjectId,ref:"User"} },{timestamps:true}));
-const TeacherAttendance = mongoose.model("TeacherAttendance", new mongoose.Schema({ teacher:{type:mongoose.Schema.Types.ObjectId,ref:"User",required:true,index:true}, date:{type:String,required:true,index:true}, status:{type:String,enum:["present","absent","late","excused"],required:true}, hours:{type:Number,default:0,min:0}, note:String, markedBy:{type:mongoose.Schema.Types.ObjectId,ref:"User"} },{timestamps:true}));
-TeacherAttendance.schema.index({teacher:1,date:1},{unique:true});
-const TeacherPayment = mongoose.model("TeacherPayment", new mongoose.Schema({ teacher:{type:mongoose.Schema.Types.ObjectId,ref:"User",required:true,index:true}, amount:{type:Number,required:true,min:0.01}, hours:{type:Number,default:0}, period:String, date:{type:Date,default:Date.now}, method:{type:String,enum:["cash","bank_transfer","other"],default:"bank_transfer"}, note:String, paidBy:{type:mongoose.Schema.Types.ObjectId,ref:"User"} },{timestamps:true}));
-const AuditLog = mongoose.model("AuditLog", new mongoose.Schema({ actor:{type:mongoose.Schema.Types.ObjectId,ref:"User"}, action:String, entity:String, entityId:String, details:Object },{timestamps:true}));
+const User = mongoose.model(
+  "User",
+  new mongoose.Schema(
+    {
+      fullName: { type: String, required: true, trim: true },
+      key: {
+        type: String,
+        unique: true,
+        required: true,
+        lowercase: true,
+        index: true,
+      },
+      hash: { type: String, required: true },
+      role: {
+        type: String,
+        enum: ["student", "teacher", "staff", "admin"],
+        default: "student",
+        index: true,
+      },
+      progress: { type: Object, default: {} },
+      lastSeen: Date,
+      phone: String,
+      email: String,
+      hourlyRate: { type: Number, default: 0, min: 0 },
+      active: { type: Boolean, default: true },
+    },
+    { minimize: false, timestamps: true },
+  ),
+);
+const Course = mongoose.model(
+  "Course",
+  new mongoose.Schema(
+    {
+      title: { type: String, required: true },
+      description: String,
+      fee: { type: Number, default: 0, min: 0 },
+      billing: {
+        type: String,
+        enum: ["monthly", "course", "both"],
+        default: "course",
+      },
+      durationMonths: { type: Number, default: 1 },
+      active: { type: Boolean, default: true },
+    },
+    { timestamps: true },
+  ),
+);
+const Enrollment = mongoose.model(
+  "Enrollment",
+  new mongoose.Schema(
+    {
+      student: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        index: true,
+      },
+      course: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Course",
+        required: true,
+      },
+      billing: { type: String, enum: ["monthly", "course"], required: true },
+      startDate: { type: Date, required: true },
+      endDate: Date,
+      agreedFee: { type: Number, required: true, min: 0 },
+      status: {
+        type: String,
+        enum: ["pending", "active", "suspended", "completed", "cancelled"],
+        default: "active",
+        index: true,
+      },
+      notes: String,
+    },
+    { timestamps: true },
+  ),
+);
+const Attendance = mongoose.model(
+  "Attendance",
+  new mongoose.Schema(
+    {
+      student: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        index: true,
+      },
+      course: { type: mongoose.Schema.Types.ObjectId, ref: "Course" },
+      date: { type: String, required: true, index: true },
+      status: {
+        type: String,
+        enum: ["present", "absent", "late", "excused"],
+        required: true,
+      },
+      source: { type: String, enum: ["manual", "session"], default: "manual" },
+      checkIn: Date,
+      checkOut: Date,
+      durationMinutes: { type: Number, default: 0 },
+      note: String,
+      markedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    },
+    { timestamps: true },
+  ),
+);
+Attendance.schema.index(
+  { student: 1, date: 1, course: 1 },
+  { unique: true, sparse: true },
+);
+const ActivitySession = mongoose.model(
+  "ActivitySession",
+  new mongoose.Schema(
+    {
+      user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        index: true,
+      },
+      startedAt: { type: Date, default: Date.now },
+      lastHeartbeat: { type: Date, default: Date.now },
+      endedAt: Date,
+      durationMinutes: { type: Number, default: 0 },
+      status: {
+        type: String,
+        enum: ["active", "closed"],
+        default: "active",
+        index: true,
+      },
+    },
+    { timestamps: true },
+  ),
+);
+const Payment = mongoose.model(
+  "Payment",
+  new mongoose.Schema(
+    {
+      student: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        index: true,
+      },
+      enrollment: { type: mongoose.Schema.Types.ObjectId, ref: "Enrollment" },
+      amount: { type: Number, required: true, min: 0.01 },
+      date: { type: Date, default: Date.now },
+      method: {
+        type: String,
+        enum: ["cash", "bank_transfer", "card", "other"],
+        default: "cash",
+      },
+      reference: String,
+      note: String,
+      receivedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    },
+    { timestamps: true },
+  ),
+);
+const TeacherAttendance = mongoose.model(
+  "TeacherAttendance",
+  new mongoose.Schema(
+    {
+      teacher: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        index: true,
+      },
+      date: { type: String, required: true, index: true },
+      status: {
+        type: String,
+        enum: ["present", "absent", "late", "excused"],
+        required: true,
+      },
+      hours: { type: Number, default: 0, min: 0 },
+      note: String,
+      markedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    },
+    { timestamps: true },
+  ),
+);
+TeacherAttendance.schema.index({ teacher: 1, date: 1 }, { unique: true });
+const TeacherPayment = mongoose.model(
+  "TeacherPayment",
+  new mongoose.Schema(
+    {
+      teacher: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        index: true,
+      },
+      amount: { type: Number, required: true, min: 0.01 },
+      hours: { type: Number, default: 0 },
+      period: String,
+      date: { type: Date, default: Date.now },
+      method: {
+        type: String,
+        enum: ["cash", "bank_transfer", "other"],
+        default: "bank_transfer",
+      },
+      note: String,
+      paidBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    },
+    { timestamps: true },
+  ),
+);
+const AuditLog = mongoose.model(
+  "AuditLog",
+  new mongoose.Schema(
+    {
+      actor: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      action: String,
+      entity: String,
+      entityId: String,
+      details: Object,
+    },
+    { timestamps: true },
+  ),
+);
 const Level = mongoose.model(
   "Level",
   new mongoose.Schema(
@@ -62,11 +263,27 @@ const Meta = mongoose.model(
 
 const app = express();
 app.disable("x-powered-by");
-app.use((q,r,n)=>{r.setHeader("X-Content-Type-Options","nosniff");r.setHeader("Referrer-Policy","strict-origin-when-cross-origin");r.setHeader("X-Frame-Options","DENY");n();});
+app.use((q, r, n) => {
+  r.setHeader("X-Content-Type-Options", "nosniff");
+  r.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  r.setHeader("X-Frame-Options", "DENY");
+  n();
+});
 app.use(express.json({ limit: "20mb" }));
-app.get("/health",(q,r)=>r.json({ok:true,service:"CodeQuest"}));
+app.get("/health", (q, r) => r.json({ ok: true, service: "CodeQuest" }));
 const loginAttempts = new Map();
-const loginLimit = (q,r,n)=>{const key=q.ip||q.socket.remoteAddress,now=Date.now(),a=(loginAttempts.get(key)||[]).filter(t=>now-t<10*60*1000);if(a.length>=12)return r.status(429).json({error:"Too many login attempts. Try again in 10 minutes."});a.push(now);loginAttempts.set(key,a);n();};
+const loginLimit = (q, r, n) => {
+  const key = q.ip || q.socket.remoteAddress,
+    now = Date.now(),
+    a = (loginAttempts.get(key) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (a.length >= 12)
+    return r
+      .status(429)
+      .json({ error: "Too many login attempts. Try again in 10 minutes." });
+  a.push(now);
+  loginAttempts.set(key, a);
+  n();
+};
 app.use("/assets", express.static(ASSETS));
 app.use("/guides", express.static(path.join(__dirname, "guides"))); // PDF guides students download
 app.use("/lpc", express.static(path.join(__dirname, "lpc"))); // optional: LPC character parts (see README)
@@ -75,7 +292,21 @@ app.get("/admin", (q, r) =>
   r.sendFile(path.join(__dirname, "public/admin.html")),
 );
 
-const wrap = (f) => (q, r, n) => Promise.resolve(f(q, r, n)).catch((e) => { if (e.code === 11000) return r.status(409).json({error:"A record with these details already exists"}); if (e.name === "ValidationError" || e.name === "CastError" || e.name === "Error") return r.status(400).json({error:e.message}); console.error(e); return r.status(500).json({error:"An unexpected server error occurred"}); });
+const wrap = (f) => (q, r, n) =>
+  Promise.resolve(f(q, r, n)).catch((e) => {
+    if (e.code === 11000)
+      return r
+        .status(409)
+        .json({ error: "A record with these details already exists" });
+    if (
+      e.name === "ValidationError" ||
+      e.name === "CastError" ||
+      e.name === "Error"
+    )
+      return r.status(400).json({ error: e.message });
+    console.error(e);
+    return r.status(500).json({ error: "An unexpected server error occurred" });
+  });
 const sign = (u) =>
   jwt.sign({ id: u._id, role: u.role, name: u.fullName }, JWT_SECRET, {
     expiresIn: "30d",
@@ -90,10 +321,34 @@ const guard = (role) => (q, r, n) => {
     return r.status(403).json({ error: "Insufficient permissions" });
   n();
 };
-const any = guard(), adm = guard("admin"), staff = guard(["admin", "staff"]), educator = guard(["admin", "teacher"]), manager = guard(["admin", "staff"]);
-const audit = (actor, action, entity, entityId, details={}) => AuditLog.create({actor,action,entity,entityId:String(entityId||""),details}).catch(()=>{});
-const todayKey = (d=new Date()) => { const x=new Date(d.getTime()-d.getTimezoneOffset()*60000); return x.toISOString().slice(0,10); };
-const safeUser = u => ({_id:u._id,fullName:u.fullName,role:u.role,email:u.email||"",phone:u.phone||"",hourlyRate:u.hourlyRate||0,active:u.active!==false,createdAt:u.createdAt,lastSeen:u.lastSeen});
+const any = guard(),
+  adm = guard("admin"),
+  staff = guard(["admin", "staff"]),
+  educator = guard(["admin", "teacher"]),
+  manager = guard(["admin", "staff"]);
+const audit = (actor, action, entity, entityId, details = {}) =>
+  AuditLog.create({
+    actor,
+    action,
+    entity,
+    entityId: String(entityId || ""),
+    details,
+  }).catch(() => {});
+const todayKey = (d = new Date()) => {
+  const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return x.toISOString().slice(0, 10);
+};
+const safeUser = (u) => ({
+  _id: u._id,
+  fullName: u.fullName,
+  role: u.role,
+  email: u.email || "",
+  phone: u.phone || "",
+  hourlyRate: u.hourlyRate || 0,
+  active: u.active !== false,
+  createdAt: u.createdAt,
+  lastSeen: u.lastSeen,
+});
 
 /* ---- accounts ---- */
 app.post(
@@ -128,12 +383,30 @@ app.post(
         .replace(/\s+/g, " ")
         .toLowerCase(),
     });
-    if (!u || u.active === false || !(await bcrypt.compare(String(q.body.password || ""), u.hash)))
+    if (
+      !u ||
+      u.active === false ||
+      !(await bcrypt.compare(String(q.body.password || ""), u.hash))
+    )
       throw new Error("Wrong name or password");
-    loginAttempts.delete(q.ip||q.socket.remoteAddress);
-    u.lastSeen = new Date(); await u.save();
-    if (u.role === "student") { const now = new Date(); await ActivitySession.updateMany({user:u._id,status:"active"},{$set:{status:"closed",endedAt:now,lastHeartbeat:now}}); const session = await ActivitySession.create({user:u._id}); q.sessionId = session._id; }
-    r.json({ token: sign(u), name: u.fullName, role: u.role, sessionId: q.sessionId || null });
+    loginAttempts.delete(q.ip || q.socket.remoteAddress);
+    u.lastSeen = new Date();
+    await u.save();
+    if (u.role === "student") {
+      const now = new Date();
+      await ActivitySession.updateMany(
+        { user: u._id, status: "active" },
+        { $set: { status: "closed", endedAt: now, lastHeartbeat: now } },
+      );
+      const session = await ActivitySession.create({ user: u._id });
+      q.sessionId = session._id;
+    }
+    r.json({
+      token: sign(u),
+      name: u.fullName,
+      role: u.role,
+      sessionId: q.sessionId || null,
+    });
   }),
 );
 app.get(
@@ -142,10 +415,32 @@ app.get(
   wrap(async (q, r) => {
     const u = await User.findById(q.u.id).lean();
     if (!u) throw new Error("Account not found");
-    const enrollments = u.role === "student" ? await Enrollment.find({student:u._id}).populate("course","title").sort({createdAt:-1}).lean() : [];
+    const enrollments =
+      u.role === "student"
+        ? await Enrollment.find({ student: u._id })
+            .populate("course", "title")
+            .sort({ createdAt: -1 })
+            .lean()
+        : [];
     const hasEnrollment = enrollments.length > 0;
-    const activeEnrollment = enrollments.some(e=>e.status === "active" && (!e.endDate || e.endDate >= new Date()));
-    r.json({ name: u.fullName, role: u.role, progress: u.progress, enrollments: enrollments.map(e=>({status:e.status,billing:e.billing,startDate:e.startDate,endDate:e.endDate,course:e.course?.title})), hasEnrollment, activeEnrollment, sessionId: null });
+    const activeEnrollment = enrollments.some(
+      (e) => e.status === "active" && (!e.endDate || e.endDate >= new Date()),
+    );
+    r.json({
+      name: u.fullName,
+      role: u.role,
+      progress: u.progress,
+      enrollments: enrollments.map((e) => ({
+        status: e.status,
+        billing: e.billing,
+        startDate: e.startDate,
+        endDate: e.endDate,
+        course: e.course?.title,
+      })),
+      hasEnrollment,
+      activeEnrollment,
+      sessionId: null,
+    });
   }),
 );
 app.post(
@@ -171,36 +466,618 @@ app.post(
 );
 
 /* ---- CodeQuest management platform ---- */
-app.get("/dashboard", (q,r)=>r.sendFile(path.join(__dirname,"public/dashboard.html")));
-app.post("/api/session/heartbeat", any, wrap(async(q,r)=>{ if(q.u.role!=="student") return r.json({ok:true}); const s=await ActivitySession.findOne({user:q.u.id,status:"active"}).sort({startedAt:-1}); if(s){s.lastHeartbeat=new Date();s.durationMinutes=Math.max(0,Math.round((s.lastHeartbeat-s.startedAt)/60000));await s.save();} await User.updateOne({_id:q.u.id},{$set:{lastSeen:new Date()}});r.json({ok:true}); }));
-app.get("/api/manage/sessions", staff, wrap(async(q,r)=>{const date=String(q.query.date||todayKey());const start=new Date(date+"T00:00:00"),end=new Date(date+"T23:59:59.999");const rows=await ActivitySession.find({startedAt:{$gte:start,$lte:end}}).populate("user","fullName").sort({startedAt:-1}).lean();const now=Date.now();r.json(rows.map(x=>({...x,status:x.status==="active"&&now-new Date(x.lastHeartbeat).getTime()>120000?"inactive":x.status})));}));
-app.post("/api/session/end", any, wrap(async(q,r)=>{const s=await ActivitySession.findOne({user:q.u.id,status:"active"}).sort({startedAt:-1});if(s){s.endedAt=new Date();s.lastHeartbeat=s.endedAt;s.durationMinutes=Math.max(0,Math.round((s.endedAt-s.startedAt)/60000));s.status="closed";await s.save();}r.json({ok:true});}));
-app.get("/api/manage/summary", staff, wrap(async(q,r)=>{const [students,teachers,courses,enrollments,payments,unpaid,attendance,absences]=await Promise.all([User.countDocuments({role:"student",active:true}),User.countDocuments({role:"teacher",active:true}),Course.countDocuments({active:true}),Enrollment.countDocuments({status:"active"}),Payment.aggregate([{$match:{date:{$gte:new Date(new Date().getFullYear(),new Date().getMonth(),1)}}},{$group:{_id:null,total:{$sum:"$amount"}}}]),Enrollment.aggregate([{$match:{status:{$in:["active","pending"]}}},{$lookup:{from:"payments",localField:"_id",foreignField:"enrollment",as:"p"}},{$project:{due:{$max:[0,{$subtract:["$agreedFee",{$sum:"$p.amount"}]}]}}},{$group:{_id:null,total:{$sum:"$due"}}}]),Attendance.countDocuments({date:todayKey(),status:"present"}),Attendance.countDocuments({date:todayKey(),status:"absent"})]);r.json({students,teachers,courses,enrollments,revenue:payments[0]?.total||0,outstanding:unpaid[0]?.total||0,presentToday:attendance,absentToday:absences});}));
-app.get("/api/manage/users", staff, wrap(async(q,r)=>{const role=q.query.role;const filter={role:role&&["student","teacher","staff"].includes(role)?role:{$in:["student","teacher","staff"]}};r.json((await User.find(filter).sort({fullName:1}).lean()).map(safeUser));}));
-app.post("/api/manage/users", staff, wrap(async(q,r)=>{const b=q.body,name=String(b.fullName||"").trim().replace(/\\s+/g," "),pw=String(b.password||"");if(name.length<3||pw.length<8) return r.status(400).json({error:"Name (3+ chars) and password (8+ chars) required"});const role=["student","teacher","staff"].includes(b.role)?b.role:"student";const u=await User.create({fullName:name,key:name.toLowerCase(),hash:await bcrypt.hash(pw,12),role,email:String(b.email||""),phone:String(b.phone||""),hourlyRate:role==="teacher"?Math.max(0,+b.hourlyRate||0):0});await audit(q.u.id,"create",role,u._id);r.status(201).json(safeUser(u));}));
-app.patch("/api/manage/users/:id", staff, wrap(async(q,r)=>{const b=q.body,patch={};for(const k of ["fullName","email","phone","active"])if(b[k]!==undefined)patch[k]=b[k];if(b.hourlyRate!==undefined)patch.hourlyRate=Math.max(0,+b.hourlyRate||0);if(b.role&&q.u.role==="admin"&&["student","teacher","staff"].includes(b.role))patch.role=b.role;const u=await User.findByIdAndUpdate(q.params.id,{$set:patch},{new:true,runValidators:true});if(!u)return r.status(404).json({error:"User not found"});await audit(q.u.id,"update","user",u._id,patch);r.json(safeUser(u));}));
-app.get("/api/manage/courses", staff, wrap(async(q,r)=>r.json(await Course.find().sort({title:1}).lean())));
-app.post("/api/manage/courses", staff, wrap(async(q,r)=>{const b=q.body;if(!String(b.title||"").trim())return r.status(400).json({error:"Course title is required"});const c=await Course.create({title:String(b.title).trim(),description:String(b.description||""),fee:Math.max(0,+b.fee||0),billing:["monthly","course","both"].includes(b.billing)?b.billing:"course",durationMonths:Math.max(1,+b.durationMonths||1)});await audit(q.u.id,"create","course",c._id);r.status(201).json(c);}));
-app.get("/api/manage/enrollments", staff, wrap(async(q,r)=>r.json(await Enrollment.find().populate("student","fullName key").populate("course","title fee").sort({createdAt:-1}).lean())));
-app.post("/api/manage/enrollments", staff, wrap(async(q,r)=>{const b=q.body,student=await User.findOne({_id:b.student,role:"student"}),course=await Course.findById(b.course);if(!student||!course)return r.status(400).json({error:"Select a valid student and course"});const billing=b.billing==="monthly"?"monthly":"course",start=new Date(b.startDate||Date.now());if(Number.isNaN(+start))return r.status(400).json({error:"Invalid start date"});const end=b.endDate?new Date(b.endDate):billing==="monthly"?new Date(new Date(start).setMonth(start.getMonth()+Math.max(1,course.durationMonths||1))):null;const e=await Enrollment.create({student:student._id,course:course._id,billing,startDate:start,endDate:end,agreedFee:Math.max(0,+b.agreedFee||course.fee),status:b.status||"active",notes:String(b.notes||"")});await audit(q.u.id,"create","enrollment",e._id);r.status(201).json(e);}));
-app.patch("/api/manage/enrollments/:id", staff, wrap(async(q,r)=>{const status=q.body.status;if(!["pending","active","suspended","completed","cancelled"].includes(status))return r.status(400).json({error:"Invalid enrollment status"});const e=await Enrollment.findByIdAndUpdate(q.params.id,{$set:{status}},{new:true});if(!e)return r.status(404).json({error:"Enrollment not found"});await audit(q.u.id,"update","enrollment",e._id,{status});r.json(e);}));
-app.get("/api/manage/payments", staff, wrap(async(q,r)=>r.json(await Payment.find().populate("student","fullName").populate("enrollment").sort({date:-1}).limit(500).lean())));
-app.post("/api/manage/payments", staff, wrap(async(q,r)=>{const b=q.body,amount=+b.amount;if(!Number.isFinite(amount)||amount<=0)return r.status(400).json({error:"Payment amount must be positive"});const student=await User.findOne({_id:b.student,role:"student"});if(!student)return r.status(400).json({error:"Student not found"});let enrollment=null;if(b.enrollment){enrollment=await Enrollment.findOne({_id:b.enrollment,student:student._id});if(!enrollment)return r.status(400).json({error:"Enrollment does not belong to this student"});}const p=await Payment.create({student:student._id,enrollment:enrollment?enrollment._id:null,amount,date:b.date?new Date(b.date):new Date(),method:["cash","bank_transfer","card","other"].includes(b.method)?b.method:"cash",reference:String(b.reference||""),note:String(b.note||""),receivedBy:q.u.id});await audit(q.u.id,"create","payment",p._id,{amount});r.status(201).json(p);}));
-app.get("/api/manage/attendance", staff, wrap(async(q,r)=>{const date=String(q.query.date||todayKey()),course=q.query.course;const filter={date};if(course)filter.course=course;r.json(await Attendance.find(filter).populate("student","fullName").populate("course","title").sort({createdAt:-1}).lean());}));
-app.post("/api/manage/attendance/bulk", staff, wrap(async(q,r)=>{const b=q.body,date=String(b.date||todayKey()),course=b.course||null;if(!Array.isArray(b.records))return r.status(400).json({error:"Attendance records are required"});const ops=[];for(const x of b.records){if(!mongoose.isValidObjectId(x.student)||!["present","absent","late","excused"].includes(x.status))continue;ops.push({updateOne:{filter:{student:x.student,date,course},update:{$set:{status:x.status,source:"manual",course,markedBy:q.u.id,note:String(x.note||"")}},upsert:true}});}if(ops.length)await Attendance.bulkWrite(ops);await audit(q.u.id,"mark","attendance",date,{count:ops.length,course});r.json({ok:true,count:ops.length});}));
-app.get("/api/manage/teacher-attendance", staff, wrap(async(q,r)=>r.json(await TeacherAttendance.find(q.query.date?{date:String(q.query.date)}:{}).populate("teacher","fullName hourlyRate").sort({date:-1}).limit(500).lean())));
-app.post("/api/manage/teacher-attendance", staff, wrap(async(q,r)=>{const b=q.body;if(!mongoose.isValidObjectId(b.teacher)||!["present","absent","late","excused"].includes(b.status))return r.status(400).json({error:"Invalid teacher attendance"});const t=await User.findOne({_id:b.teacher,role:"teacher"});if(!t)return r.status(400).json({error:"Teacher not found"});const a=await TeacherAttendance.findOneAndUpdate({teacher:t._id,date:String(b.date||todayKey())},{$set:{status:b.status,hours:Math.max(0,+b.hours||0),note:String(b.note||""),markedBy:q.u.id}},{upsert:true,new:true});await audit(q.u.id,"mark","teacherAttendance",a._id);r.json(a);}));
-app.get("/api/manage/teacher-payments", staff, wrap(async(q,r)=>r.json(await TeacherPayment.find().populate("teacher","fullName hourlyRate").sort({date:-1}).limit(500).lean())));
-app.post("/api/manage/teacher-payments", staff, wrap(async(q,r)=>{const b=q.body,amount=+b.amount;if(!mongoose.isValidObjectId(b.teacher)||!Number.isFinite(amount)||amount<=0)return r.status(400).json({error:"Select a teacher and positive amount"});const t=await User.findOne({_id:b.teacher,role:"teacher"});if(!t)return r.status(400).json({error:"Teacher not found"});const p=await TeacherPayment.create({teacher:t._id,amount,hours:Math.max(0,+b.hours||0),period:String(b.period||""),date:b.date?new Date(b.date):new Date(),method:b.method||"bank_transfer",note:String(b.note||""),paidBy:q.u.id});await audit(q.u.id,"pay","teacher",p._id,{amount});r.status(201).json(p);}));
-app.get("/api/manage/reports", staff, wrap(async(q,r)=>{const [students,teachers,enrollments,payments,teacherHours]=await Promise.all([User.countDocuments({role:"student"}),User.countDocuments({role:"teacher"}),Enrollment.countDocuments({status:"active"}),Payment.aggregate([{$group:{_id:null,total:{$sum:"$amount"},count:{$sum:1}}}]),TeacherAttendance.aggregate([{$group:{_id:"$teacher",hours:{$sum:"$hours"},absences:{$sum:{$cond:[{$eq:["$status","absent"]},1,0]}}}}])]);r.json({students,teachers,enrollments,payments:payments[0]||{total:0,count:0},teacherHours});}));
-app.get("/api/manage/audit", adm, wrap(async(q,r)=>r.json(await AuditLog.find().populate("actor","fullName role").sort({createdAt:-1}).limit(100).lean())));
+app.get("/dashboard", (q, r) =>
+  r.sendFile(path.join(__dirname, "public/dashboard.html")),
+);
+app.post(
+  "/api/session/heartbeat",
+  any,
+  wrap(async (q, r) => {
+    if (q.u.role !== "student") return r.json({ ok: true });
+    const s = await ActivitySession.findOne({
+      user: q.u.id,
+      status: "active",
+    }).sort({ startedAt: -1 });
+    if (s) {
+      s.lastHeartbeat = new Date();
+      s.durationMinutes = Math.max(
+        0,
+        Math.round((s.lastHeartbeat - s.startedAt) / 60000),
+      );
+      await s.save();
+    }
+    await User.updateOne({ _id: q.u.id }, { $set: { lastSeen: new Date() } });
+    r.json({ ok: true });
+  }),
+);
+app.get(
+  "/api/manage/sessions",
+  staff,
+  wrap(async (q, r) => {
+    const date = String(q.query.date || todayKey());
+    const start = new Date(date + "T00:00:00"),
+      end = new Date(date + "T23:59:59.999");
+    const rows = await ActivitySession.find({
+      startedAt: { $gte: start, $lte: end },
+    })
+      .populate("user", "fullName")
+      .sort({ startedAt: -1 })
+      .lean();
+    const now = Date.now();
+    r.json(
+      rows.map((x) => ({
+        ...x,
+        status:
+          x.status === "active" &&
+          now - new Date(x.lastHeartbeat).getTime() > 120000
+            ? "inactive"
+            : x.status,
+      })),
+    );
+  }),
+);
+app.post(
+  "/api/session/end",
+  any,
+  wrap(async (q, r) => {
+    const s = await ActivitySession.findOne({
+      user: q.u.id,
+      status: "active",
+    }).sort({ startedAt: -1 });
+    if (s) {
+      s.endedAt = new Date();
+      s.lastHeartbeat = s.endedAt;
+      s.durationMinutes = Math.max(
+        0,
+        Math.round((s.endedAt - s.startedAt) / 60000),
+      );
+      s.status = "closed";
+      await s.save();
+    }
+    r.json({ ok: true });
+  }),
+);
+app.get(
+  "/api/manage/summary",
+  staff,
+  wrap(async (q, r) => {
+    const [
+      students,
+      teachers,
+      courses,
+      enrollments,
+      payments,
+      unpaid,
+      attendance,
+      absences,
+    ] = await Promise.all([
+      User.countDocuments({ role: "student", active: true }),
+      User.countDocuments({ role: "teacher", active: true }),
+      Course.countDocuments({ active: true }),
+      Enrollment.countDocuments({ status: "active" }),
+      Payment.aggregate([
+        {
+          $match: {
+            date: {
+              $gte: new Date(
+                new Date().getFullYear(),
+                new Date().getMonth(),
+                1,
+              ),
+            },
+          },
+        },
+        { $group: { _id: null, total: { $sum: "$amount" } } },
+      ]),
+      Enrollment.aggregate([
+        { $match: { status: { $in: ["active", "pending"] } } },
+        {
+          $lookup: {
+            from: "payments",
+            localField: "_id",
+            foreignField: "enrollment",
+            as: "p",
+          },
+        },
+        {
+          $project: {
+            due: {
+              $max: [0, { $subtract: ["$agreedFee", { $sum: "$p.amount" }] }],
+            },
+          },
+        },
+        { $group: { _id: null, total: { $sum: "$due" } } },
+      ]),
+      Attendance.countDocuments({ date: todayKey(), status: "present" }),
+      Attendance.countDocuments({ date: todayKey(), status: "absent" }),
+    ]);
+    r.json({
+      students,
+      teachers,
+      courses,
+      enrollments,
+      revenue: payments[0]?.total || 0,
+      outstanding: unpaid[0]?.total || 0,
+      presentToday: attendance,
+      absentToday: absences,
+    });
+  }),
+);
+app.get(
+  "/api/manage/users",
+  staff,
+  wrap(async (q, r) => {
+    const role = q.query.role;
+    const filter = {
+      role:
+        role && ["student", "teacher", "staff"].includes(role)
+          ? role
+          : { $in: ["student", "teacher", "staff"] },
+    };
+    r.json(
+      (await User.find(filter).sort({ fullName: 1 }).lean()).map(safeUser),
+    );
+  }),
+);
+app.post(
+  "/api/manage/users",
+  staff,
+  wrap(async (q, r) => {
+    const b = q.body,
+      name = String(b.fullName || "")
+        .trim()
+        .replace(/\\s+/g, " "),
+      pw = String(b.password || "");
+    if (name.length < 3 || pw.length < 8)
+      return r
+        .status(400)
+        .json({ error: "Name (3+ chars) and password (8+ chars) required" });
+    const role = ["student", "teacher", "staff"].includes(b.role)
+      ? b.role
+      : "student";
+    const u = await User.create({
+      fullName: name,
+      key: name.toLowerCase(),
+      hash: await bcrypt.hash(pw, 12),
+      role,
+      email: String(b.email || ""),
+      phone: String(b.phone || ""),
+      hourlyRate: role === "teacher" ? Math.max(0, +b.hourlyRate || 0) : 0,
+    });
+    await audit(q.u.id, "create", role, u._id);
+    r.status(201).json(safeUser(u));
+  }),
+);
+app.patch(
+  "/api/manage/users/:id",
+  staff,
+  wrap(async (q, r) => {
+    const b = q.body,
+      patch = {};
+    for (const k of ["fullName", "email", "phone", "active"])
+      if (b[k] !== undefined) patch[k] = b[k];
+    if (b.hourlyRate !== undefined)
+      patch.hourlyRate = Math.max(0, +b.hourlyRate || 0);
+    if (
+      b.role &&
+      q.u.role === "admin" &&
+      ["student", "teacher", "staff"].includes(b.role)
+    )
+      patch.role = b.role;
+    const u = await User.findByIdAndUpdate(
+      q.params.id,
+      { $set: patch },
+      { new: true, runValidators: true },
+    );
+    if (!u) return r.status(404).json({ error: "User not found" });
+    await audit(q.u.id, "update", "user", u._id, patch);
+    r.json(safeUser(u));
+  }),
+);
+app.get(
+  "/api/manage/courses",
+  staff,
+  wrap(async (q, r) => r.json(await Course.find().sort({ title: 1 }).lean())),
+);
+app.post(
+  "/api/manage/courses",
+  staff,
+  wrap(async (q, r) => {
+    const b = q.body;
+    if (!String(b.title || "").trim())
+      return r.status(400).json({ error: "Course title is required" });
+    const c = await Course.create({
+      title: String(b.title).trim(),
+      description: String(b.description || ""),
+      fee: Math.max(0, +b.fee || 0),
+      billing: ["monthly", "course", "both"].includes(b.billing)
+        ? b.billing
+        : "course",
+      durationMonths: Math.max(1, +b.durationMonths || 1),
+    });
+    await audit(q.u.id, "create", "course", c._id);
+    r.status(201).json(c);
+  }),
+);
+app.get(
+  "/api/manage/enrollments",
+  staff,
+  wrap(async (q, r) =>
+    r.json(
+      await Enrollment.find()
+        .populate("student", "fullName key")
+        .populate("course", "title fee")
+        .sort({ createdAt: -1 })
+        .lean(),
+    ),
+  ),
+);
+app.post(
+  "/api/manage/enrollments",
+  staff,
+  wrap(async (q, r) => {
+    const b = q.body,
+      student = await User.findOne({ _id: b.student, role: "student" }),
+      course = await Course.findById(b.course);
+    if (!student || !course)
+      return r.status(400).json({ error: "Select a valid student and course" });
+    const billing = b.billing === "monthly" ? "monthly" : "course",
+      start = new Date(b.startDate || Date.now());
+    if (Number.isNaN(+start))
+      return r.status(400).json({ error: "Invalid start date" });
+    const end = b.endDate
+      ? new Date(b.endDate)
+      : billing === "monthly"
+        ? new Date(
+            new Date(start).setMonth(
+              start.getMonth() + Math.max(1, course.durationMonths || 1),
+            ),
+          )
+        : null;
+    const e = await Enrollment.create({
+      student: student._id,
+      course: course._id,
+      billing,
+      startDate: start,
+      endDate: end,
+      agreedFee: Math.max(0, +b.agreedFee || course.fee),
+      status: b.status || "active",
+      notes: String(b.notes || ""),
+    });
+    await audit(q.u.id, "create", "enrollment", e._id);
+    r.status(201).json(e);
+  }),
+);
+app.patch(
+  "/api/manage/enrollments/:id",
+  staff,
+  wrap(async (q, r) => {
+    const status = q.body.status;
+    if (
+      !["pending", "active", "suspended", "completed", "cancelled"].includes(
+        status,
+      )
+    )
+      return r.status(400).json({ error: "Invalid enrollment status" });
+    const e = await Enrollment.findByIdAndUpdate(
+      q.params.id,
+      { $set: { status } },
+      { new: true },
+    );
+    if (!e) return r.status(404).json({ error: "Enrollment not found" });
+    await audit(q.u.id, "update", "enrollment", e._id, { status });
+    r.json(e);
+  }),
+);
+app.get(
+  "/api/manage/payments",
+  staff,
+  wrap(async (q, r) =>
+    r.json(
+      await Payment.find()
+        .populate("student", "fullName")
+        .populate("enrollment")
+        .sort({ date: -1 })
+        .limit(500)
+        .lean(),
+    ),
+  ),
+);
+app.post(
+  "/api/manage/payments",
+  staff,
+  wrap(async (q, r) => {
+    const b = q.body,
+      amount = +b.amount;
+    if (!Number.isFinite(amount) || amount <= 0)
+      return r.status(400).json({ error: "Payment amount must be positive" });
+    const student = await User.findOne({ _id: b.student, role: "student" });
+    if (!student) return r.status(400).json({ error: "Student not found" });
+    let enrollment = null;
+    if (b.enrollment) {
+      enrollment = await Enrollment.findOne({
+        _id: b.enrollment,
+        student: student._id,
+      });
+      if (!enrollment)
+        return r
+          .status(400)
+          .json({ error: "Enrollment does not belong to this student" });
+    }
+    const p = await Payment.create({
+      student: student._id,
+      enrollment: enrollment ? enrollment._id : null,
+      amount,
+      date: b.date ? new Date(b.date) : new Date(),
+      method: ["cash", "bank_transfer", "card", "other"].includes(b.method)
+        ? b.method
+        : "cash",
+      reference: String(b.reference || ""),
+      note: String(b.note || ""),
+      receivedBy: q.u.id,
+    });
+    await audit(q.u.id, "create", "payment", p._id, { amount });
+    r.status(201).json(p);
+  }),
+);
+app.get(
+  "/api/manage/attendance",
+  staff,
+  wrap(async (q, r) => {
+    const date = String(q.query.date || todayKey()),
+      course = q.query.course;
+    const filter = { date };
+    if (course) filter.course = course;
+    r.json(
+      await Attendance.find(filter)
+        .populate("student", "fullName")
+        .populate("course", "title")
+        .sort({ createdAt: -1 })
+        .lean(),
+    );
+  }),
+);
+app.post(
+  "/api/manage/attendance/bulk",
+  staff,
+  wrap(async (q, r) => {
+    const b = q.body,
+      date = String(b.date || todayKey()),
+      course = b.course || null;
+    if (!Array.isArray(b.records))
+      return r.status(400).json({ error: "Attendance records are required" });
+    const ops = [];
+    for (const x of b.records) {
+      if (
+        !mongoose.isValidObjectId(x.student) ||
+        !["present", "absent", "late", "excused"].includes(x.status)
+      )
+        continue;
+      ops.push({
+        updateOne: {
+          filter: { student: x.student, date, course },
+          update: {
+            $set: {
+              status: x.status,
+              source: "manual",
+              course,
+              markedBy: q.u.id,
+              note: String(x.note || ""),
+            },
+          },
+          upsert: true,
+        },
+      });
+    }
+    if (ops.length) await Attendance.bulkWrite(ops);
+    await audit(q.u.id, "mark", "attendance", date, {
+      count: ops.length,
+      course,
+    });
+    r.json({ ok: true, count: ops.length });
+  }),
+);
+app.get(
+  "/api/manage/teacher-attendance",
+  staff,
+  wrap(async (q, r) =>
+    r.json(
+      await TeacherAttendance.find(
+        q.query.date ? { date: String(q.query.date) } : {},
+      )
+        .populate("teacher", "fullName hourlyRate")
+        .sort({ date: -1 })
+        .limit(500)
+        .lean(),
+    ),
+  ),
+);
+app.post(
+  "/api/manage/teacher-attendance",
+  staff,
+  wrap(async (q, r) => {
+    const b = q.body;
+    if (
+      !mongoose.isValidObjectId(b.teacher) ||
+      !["present", "absent", "late", "excused"].includes(b.status)
+    )
+      return r.status(400).json({ error: "Invalid teacher attendance" });
+    const t = await User.findOne({ _id: b.teacher, role: "teacher" });
+    if (!t) return r.status(400).json({ error: "Teacher not found" });
+    const a = await TeacherAttendance.findOneAndUpdate(
+      { teacher: t._id, date: String(b.date || todayKey()) },
+      {
+        $set: {
+          status: b.status,
+          hours: Math.max(0, +b.hours || 0),
+          note: String(b.note || ""),
+          markedBy: q.u.id,
+        },
+      },
+      { upsert: true, new: true },
+    );
+    await audit(q.u.id, "mark", "teacherAttendance", a._id);
+    r.json(a);
+  }),
+);
+app.get(
+  "/api/manage/teacher-payments",
+  staff,
+  wrap(async (q, r) =>
+    r.json(
+      await TeacherPayment.find()
+        .populate("teacher", "fullName hourlyRate")
+        .sort({ date: -1 })
+        .limit(500)
+        .lean(),
+    ),
+  ),
+);
+app.post(
+  "/api/manage/teacher-payments",
+  staff,
+  wrap(async (q, r) => {
+    const b = q.body,
+      amount = +b.amount;
+    if (
+      !mongoose.isValidObjectId(b.teacher) ||
+      !Number.isFinite(amount) ||
+      amount <= 0
+    )
+      return r
+        .status(400)
+        .json({ error: "Select a teacher and positive amount" });
+    const t = await User.findOne({ _id: b.teacher, role: "teacher" });
+    if (!t) return r.status(400).json({ error: "Teacher not found" });
+    const p = await TeacherPayment.create({
+      teacher: t._id,
+      amount,
+      hours: Math.max(0, +b.hours || 0),
+      period: String(b.period || ""),
+      date: b.date ? new Date(b.date) : new Date(),
+      method: b.method || "bank_transfer",
+      note: String(b.note || ""),
+      paidBy: q.u.id,
+    });
+    await audit(q.u.id, "pay", "teacher", p._id, { amount });
+    r.status(201).json(p);
+  }),
+);
+// app.get("/api/manage/reports", staff, wrap(async(q,r)=>{const [students,teachers,enrollments,payments,teacherHours]=await Promise.all([User.countDocuments({role:"student"}),User.countDocuments({role:"teacher"}),Enrollment.countDocuments({status:"active"}),Payment.aggregate([{$group:{_id:null,total:{$sum:"$amount"},count:{$sum:1}}}]),TeacherAttendance.aggregate([{$group:{_id:"$teacher",hours:{$sum:"$hours"},absences:{$sum:{$cond:[{$eq:["$status","absent"]},1,0]}}}}])]);r.json({students,teachers,enrollments,payments:payments[0]||{total:0,count:0},teacherHours});}));
+
+app.get(
+  "/api/manage/reports",
+  staff,
+  wrap(async (q, r) => {
+    const [students, teachers, enrollments, payments, teacherHours] =
+      await Promise.all([
+        User.countDocuments({ role: "student" }),
+        User.countDocuments({ role: "teacher" }),
+        Enrollment.countDocuments({ status: "active" }),
+
+        Payment.aggregate([
+          {
+            $group: {
+              _id: null,
+              total: { $sum: "$amount" },
+              count: { $sum: 1 },
+            },
+          },
+        ]),
+
+        TeacherAttendance.aggregate([
+          {
+            $group: {
+              _id: "$teacher",
+              hours: { $sum: "$hours" },
+              absences: {
+                $sum: {
+                  $cond: [{ $eq: ["$status", "absent"] }, 1, 0],
+                },
+              },
+            },
+          },
+          {
+            $lookup: {
+              from: "users",
+              let: { teacherId: "$_id" },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        { $eq: ["$_id", "$$teacherId"] },
+                        { $eq: ["$role", "teacher"] },
+                      ],
+                    },
+                  },
+                },
+                {
+                  $project: {
+                    fullName: 1,
+                    email: 1,
+                  },
+                },
+              ],
+              as: "teacher",
+            },
+          },
+          {
+            $unwind: {
+              path: "$teacher",
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          {
+            $sort: { "teacher.fullName": 1 },
+          },
+        ]),
+      ]);
+
+    r.json({
+      students,
+      teachers,
+      enrollments,
+      payments: payments[0] || { total: 0, count: 0 },
+      teacherHours,
+    });
+  }),
+);
+
+app.get(
+  "/api/manage/audit",
+  adm,
+  wrap(async (q, r) =>
+    r.json(
+      await AuditLog.find()
+        .populate("actor", "fullName role")
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .lean(),
+    ),
+  ),
+);
 
 /* ---- levels ---- */
 app.get(
   "/api/levels",
   any,
   wrap(async (q, r) =>
-    (async()=>{let levels=await Level.find().sort({order:1,_id:1}).lean();if(q.u.role==="student"){const count=await Enrollment.countDocuments({student:q.u.id});if(count){const active=await Enrollment.exists({student:q.u.id,status:"active",$or:[{endDate:null},{endDate:{$gte:new Date()}}]});if(!active)levels=[];}}return r.json(levels);})(),
+    (async () => {
+      let levels = await Level.find().sort({ order: 1, _id: 1 }).lean();
+      if (q.u.role === "student") {
+        const count = await Enrollment.countDocuments({ student: q.u.id });
+        if (count) {
+          const active = await Enrollment.exists({
+            student: q.u.id,
+            status: "active",
+            $or: [{ endDate: null }, { endDate: { $gte: new Date() } }],
+          });
+          if (!active) levels = [];
+        }
+      }
+      return r.json(levels);
+    })(),
   ),
 );
 const lvl = (b) => {
@@ -583,8 +1460,17 @@ mongoose
   .connect(MONGODB_URI)
   .then(async () => {
     const existingAdmin = await User.findOne({ key: ADMIN_NAME.toLowerCase() });
-    if (!existingAdmin) await User.create({ fullName: ADMIN_NAME, key: ADMIN_NAME.toLowerCase(), hash: await bcrypt.hash(ADMIN_PASSWORD, 12), role: "admin" });
-    else if (existingAdmin.role !== "admin") throw new Error("ADMIN_NAME is already used by a non-admin account. Choose a different ADMIN_NAME in .env.");
+    if (!existingAdmin)
+      await User.create({
+        fullName: ADMIN_NAME,
+        key: ADMIN_NAME.toLowerCase(),
+        hash: await bcrypt.hash(ADMIN_PASSWORD, 12),
+        role: "admin",
+      });
+    else if (existingAdmin.role !== "admin")
+      throw new Error(
+        "ADMIN_NAME is already used by a non-admin account. Choose a different ADMIN_NAME in .env.",
+      );
     if (!(await Level.countDocuments()))
       await Level.insertMany(
         SEED.map(([title, goal, map, starter], i) => ({

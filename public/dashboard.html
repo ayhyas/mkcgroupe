@@ -979,8 +979,29 @@
               api("/api/manage/teacher-payments", { method: "POST", body: d }),
           );
       }
+      //   async function reports() {
+      //     const r = await api("/api/manage/reports");
+      //     $("view").innerHTML =
+      //       heading("Reports", "High-level operational indicators") +
+      //       `<div class="grid">${[
+      //         ["Student accounts", r.students],
+      //         ["Teachers", r.teachers],
+      //         ["Active enrolments", r.enrollments],
+      //         ["Payments recorded", r.payments.count],
+      //         ["Total payments received", money(r.payments.total)],
+      //       ]
+      //         .map(
+      //           (x) =>
+      //             `<div class="card metric"><small>${x[0]}</small><strong>${x[1]}</strong></div>`,
+      //         )
+      //         .join(
+      //           "",
+      //         )}</div><div class="section card"><h2>Teacher hours by person</h2>${table(["Teacher ID", "Hours", "Absences"], r.teacherHours.map((x) => `<tr><td>${esc(x._id)}</td><td>${x.hours}</td><td>${x.absences}</td></tr>`).join(""))}</div>`;
+      //   }
+
       async function reports() {
         const r = await api("/api/manage/reports");
+
         $("view").innerHTML =
           heading("Reports", "High-level operational indicators") +
           `<div class="grid">${[
@@ -992,12 +1013,38 @@
           ]
             .map(
               (x) =>
-                `<div class="card metric"><small>${x[0]}</small><strong>${x[1]}</strong></div>`,
+                `<div class="card metric">
+            <small>${x[0]}</small>
+            <strong>${x[1]}</strong>
+          </div>`,
             )
-            .join(
-              "",
-            )}</div><div class="section card"><h2>Teacher hours by person</h2>${table(["Teacher ID", "Hours", "Absences"], r.teacherHours.map((x) => `<tr><td>${esc(x._id)}</td><td>${x.hours}</td><td>${x.absences}</td></tr>`).join(""))}</div>`;
+            .join("")}</div>
+
+    <div class="section card">
+      <h2>Teacher hours by person</h2>
+      ${table(
+        ["Teacher", "Hours", "Absences"],
+        r.teacherHours
+          .map(
+            (x) => `
+            <tr>
+              <td>
+                <b>${esc(x.teacher?.fullName || "Unknown teacher")}</b>
+              </td>
+              <td>${x.hours}</td>
+              <td>
+                <span class="pill ${x.absences > 0 ? "bad" : "good"}">
+                  ${x.absences}
+                </span>
+              </td>
+            </tr>
+          `,
+          )
+          .join(""),
+      )}
+    </div>`;
       }
+
       if (token)
         api("/api/me")
           .then((j) => boot(j))
