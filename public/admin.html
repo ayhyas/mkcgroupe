@@ -1,0 +1,1641 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MKC Admin</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+
+    <link rel="shortcut icon" href="logo-mkc.jpg" type="image/x-icon" />
+    <style>
+      :root {
+        --bg: #f6f5fb;
+        --card: #fff;
+        --tx: #23212f;
+        --mu: #6b6880;
+        --ac: #6d4aff;
+        --bd: #dcd9ea;
+        --er: #d33;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .brand img {
+        width: 50px;
+        border-radius: 100%;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #15131c;
+          --card: #1f1c2a;
+          --tx: #ece9f8;
+          --mu: #9a96b3;
+          --bd: #35314a;
+          --er: #ff6b6b;
+        }
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--tx);
+        font:
+          15px/1.45 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 16px;
+        background: var(--card);
+        border-bottom: 1px solid var(--bd);
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: var(--tx);
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 8px;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+      input[type="text"],
+      input[type="password"],
+      input[type="number"] {
+        cursor: text;
+      }
+      button.p {
+        background: var(--ac);
+        color: #fff;
+        border-color: var(--ac);
+      }
+      button.on {
+        outline: 2px solid var(--ac);
+      }
+      button.d {
+        color: var(--er);
+      }
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        font:
+          13px ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        background: var(--card);
+        color: var(--tx);
+        border: 1px solid var(--bd);
+        border-radius: 8px;
+        padding: 8px;
+        margin: 4px 0;
+      }
+      main {
+        max-width: 1000px;
+        margin: auto;
+        padding: 16px;
+        display: grid;
+        gap: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 6px 0;
+      }
+      .mu {
+        color: var(--mu);
+        font-size: 13px;
+      }
+      canvas {
+        max-width: 100%;
+        display: block;
+        margin: 8px 0;
+        touch-action: none;
+        border: 1px dashed var(--bd);
+        image-rendering: pixelated;
+      }
+      #th img {
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
+        border: 1px solid var(--bd);
+        border-radius: 6px;
+        margin: 3px;
+        background: #8884;
+      }
+      table {
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      td,
+      th {
+        border: 1px solid var(--bd);
+        padding: 4px 8px;
+        text-align: center;
+      }
+      td.n,
+      th.n {
+        text-align: left;
+      }
+      td[data-u] {
+        cursor: pointer;
+      }
+      .fld {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 4px 12px 4px 0;
+        font-size: 13px;
+      }
+      .fld textarea {
+        min-width: 260px;
+      }
+      pre {
+        background: var(--bg);
+        padding: 8px;
+        border-radius: 8px;
+        overflow: auto;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="logo-mkc.jpg" alt="" />
+        <b>MKC Admin</b>
+      </div>
+      <span id="nav" hidden
+        ><button data-t="L" class="on">Levels &amp; maps</button>
+        <button data-t="P">Sprites</button> <button data-t="U">Students</button>
+        <a href="/dashboard" style="margin-right: 8px; color: var(--ac)"
+          >Management dashboard ↗</a
+        >
+        <button id="lo">Log out</button></span
+      >
+    </header>
+
+    <div id="auth" class="card" style="max-width: 340px; margin: 40px auto">
+      <b>Admin login</b>
+      <input
+        type="text"
+        id="fn"
+        placeholder="Admin name"
+        style="width: 100%; box-sizing: border-box; margin: 4px 0"
+      /><input
+        type="password"
+        id="pw"
+        placeholder="Password"
+        style="width: 100%; box-sizing: border-box; margin: 4px 0"
+      />
+      <button class="p" id="bl">Log in</button>
+      <span id="msg" class="mu"></span>
+    </div>
+
+    <main id="app" hidden>
+      <div id="L">
+        <div class="card">
+          <div class="row">
+            <b>Levels</b><button class="p" id="nl">+ New level</button
+            ><span class="mu">Order decides the sequence students see.</span>
+          </div>
+          <div id="ll" class="row"></div>
+        </div>
+        <div class="card" id="ed" hidden>
+          <div class="row">
+            <input type="text" id="ti" placeholder="Title" /><input
+              type="number"
+              id="od"
+              placeholder="Order"
+              style="width: 80px"
+            /><input
+              type="text"
+              id="rf"
+              placeholder="Functions shown to students"
+              style="flex: 1; min-width: 220px"
+            />
+          </div>
+          <textarea
+            id="gl"
+            rows="2"
+            placeholder="Goal / explanation for students"
+          ></textarea>
+          <textarea id="sc" rows="5" placeholder="Starter code"></textarea>
+          <details open>
+            <summary>🌍 World map</summary>
+            <div class="row">
+              <label
+                >Columns
+                <input
+                  type="number"
+                  id="mc"
+                  min="4"
+                  max="120"
+                  value="20"
+                  style="width: 70px" /></label
+              ><label
+                >Rows
+                <input
+                  type="number"
+                  id="mr"
+                  min="4"
+                  max="120"
+                  value="14"
+                  style="width: 70px" /></label
+              ><button id="rs">Resize</button>
+              <label
+                >Zoom <input type="range" id="tz" min="10" max="64" value="28"
+              /></label>
+              <label
+                >Background map image
+                <input type="file" id="bgf" accept="image/*" /></label
+              ><button id="bgx">Remove image</button>
+            </div>
+            <div class="row" id="tools"></div>
+            <div
+              style="
+                overflow: auto;
+                max-height: 560px;
+                border: 1px solid var(--bd);
+                border-radius: 8px;
+              "
+            >
+              <canvas id="mp" style="margin: 0; border: 0"></canvas>
+            </div>
+            <p class="mu">
+              Click or drag to paint. 🧱 collisions block the hero and enemies;
+              with a background image you can hide them from students (Look
+              &amp; grid). Use 👆 Select to edit or move anything: size, health,
+              dialogue, rewards.
+            </p>
+            <div class="card" id="insp"></div>
+            <details>
+              <summary>Import / export map as text</summary>
+              <textarea id="mt" rows="6"></textarea>
+              <div class="mu">
+                # collision · . floor (letters H G C E B from older maps are
+                converted)
+              </div>
+              <button id="mi">Apply text to grid</button>
+            </details>
+          </details>
+          <details>
+            <summary>🎨 Look &amp; grid</summary>
+            <div id="f1"></div>
+          </details>
+          <details>
+            <summary>
+              ❤ Player stats &amp; rules (starting values of the student
+              variables)
+            </summary>
+            <div id="f2"></div>
+          </details>
+          <div class="row">
+            <button class="p" id="sv">Save level</button
+            ><button class="d" id="dl">Delete level</button
+            ><span id="sm" class="mu"></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="P" hidden>
+        <div class="card">
+          <b>Sprite studio</b>
+          <p class="mu">
+            Pick a character and a state, upload a sprite sheet, set Columns
+            (frames per row) and Rows (states in the sheet), choose the row for
+            this state, then save. Frames are saved to the server’s assets
+            folder.
+          </p>
+          <div class="row">
+            <select id="ent">
+              <option value="hero">Hero</option>
+              <option value="enemy">Enemy</option>
+              <option value="npc">NPC</option></select
+            ><select id="st"></select
+            ><input type="file" id="file" accept="image/*" />
+          </div>
+          <canvas
+            id="ac"
+            width="300"
+            height="150"
+            style="cursor: pointer"
+          ></canvas>
+          <div class="row">
+            <label
+              >Columns
+              <input
+                type="number"
+                id="cols"
+                min="1"
+                max="64"
+                value="4"
+                style="width: 70px" /></label
+            ><label
+              >Rows
+              <input
+                type="number"
+                id="rows"
+                min="1"
+                max="64"
+                value="1"
+                style="width: 70px" /></label
+            ><label
+              >Use row
+              <input
+                type="number"
+                id="row"
+                min="1"
+                max="64"
+                value="1"
+                style="width: 70px" /></label
+            ><button class="p" id="save">Save as this state’s animation</button
+            ><button class="d" id="clr">Clear state</button
+            ><span id="pm" class="mu"></span>
+          </div>
+          <div class="row">
+            <canvas
+              id="pv"
+              width="128"
+              height="128"
+              style="margin: 0; background: var(--bg)"
+            ></canvas>
+            <div>
+              <div class="mu">
+                Animation, size and position preview (the red square is one game
+                tile)
+              </div>
+              <label
+                >Size
+                <input type="range" id="sz" min="20" max="300" value="100" />
+                <span id="szv"></span></label
+              ><br /><label
+                >Move X
+                <input type="range" id="ox" min="-50" max="50" value="0" />
+                <span id="oxv"></span></label
+              ><br /><label
+                >Move Y
+                <input type="range" id="oy" min="-50" max="50" value="0" />
+                <span id="oyv"></span></label
+              ><br /><label
+                >Animation speed
+                <input type="range" id="an" min="30" max="400" value="130" />
+                <span id="anv"></span></label
+              ><br /><button class="p" id="scfg">
+                Save size, position &amp; speed
+              </button>
+              <span id="cm" class="mu"></span>
+              <div class="mu">
+                Applies to every state of the selected character. Animation
+                speed = milliseconds per frame (lower is faster); it also
+                controls the LPC hero.
+              </div>
+            </div>
+          </div>
+          <div id="th"></div>
+        </div>
+        <div class="card">
+          <b>🧬 Build characters &amp; enemies from the LPC generator</b>
+          <p class="mu">
+            Uses the parts in your <code>lpc</code> folder (see README). Pick a
+            preset or choose parts, then build: every animation (idle, walk,
+            attack, hurt, die, 4 directions) is cut from the LPC sheets and
+            saved as an enemy look you can pick in the level editor. Built-in
+            props (weapon, helmet...) are added when the part exists.
+          </p>
+          <div id="lpcmsg" class="mu"></div>
+          <div class="row">
+            <select id="lp"></select
+            ><input
+              type="text"
+              id="lk"
+              placeholder="Name (letters/numbers, e.g. skeleton)"
+              style="width: 200px"
+            /><select id="lb"></select
+            ><label
+              >Color
+              <input
+                type="text"
+                id="lc"
+                placeholder="(default)"
+                style="width: 90px"
+            /></label>
+          </div>
+          <div class="row">
+            <input
+              type="text"
+              id="lx"
+              placeholder="Extra parts / props, comma separated (ids or words, e.g. club, helmet)"
+              style="flex: 1; min-width: 260px"
+            /><button id="lsr">🔍 Search parts</button>
+          </div>
+          <div id="lres" class="mu"></div>
+          <div class="row">
+            <button class="p" id="lgo">Build enemy look</button
+            ><button id="lall">Build all available presets</button
+            ><span id="lst" class="mu"></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="U" hidden>
+        <div class="card">
+          <div class="row">
+            <b>Students</b><button id="rf2">Refresh</button>
+          </div>
+          <div style="overflow: auto"><table id="stb"></table></div>
+          <pre id="cd" hidden></pre>
+        </div>
+      </div>
+    </main>
+
+    <script src="/shared.js"></script>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let TOK = localStorage.getItem("cq_a"),
+        LV = [],
+        SPR = {};
+      const api = async (u, o = {}) => {
+        const r = await fetch(u, {
+          ...o,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + TOK,
+          },
+          body: o.body && JSON.stringify(o.body),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok)
+          throw Object.assign(new Error(j.error || "Server error"), {
+            s: r.status,
+          });
+        return j;
+      };
+      const IM = {},
+        img = (u) => IM[u] || (IM[u] = Object.assign(new Image(), { src: u }));
+
+      /* ----- login & tabs ----- */
+      $("bl").onclick = async () => {
+        try {
+          const j = await api("/api/login", {
+            method: "POST",
+            body: { fullName: $("fn").value, password: $("pw").value },
+          });
+          if (!["admin", "teacher"].includes(j.role))
+            throw new Error("Teacher or admin account required");
+          TOK = j.token;
+          localStorage.setItem("cq_a", TOK);
+          init();
+        } catch (e) {
+          $("msg").textContent = e.message;
+        }
+      };
+      $("lo").onclick = () => {
+        localStorage.removeItem("cq_a");
+        location.reload();
+      };
+      document.querySelectorAll("[data-t]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            document
+              .querySelectorAll("[data-t]")
+              .forEach((x) => (x.className = x == b ? "on" : ""));
+            ["L", "P", "U"].forEach((t) => ($(t).hidden = t != b.dataset.t));
+            if (b.dataset.t == "U") students();
+            if (b.dataset.t == "P") loadSpr();
+          }),
+      );
+      async function init() {
+        try {
+          loadSpr().catch(() => {});
+          await loadLv();
+          $("auth").hidden = true;
+          $("app").hidden = false;
+          $("nav").hidden = false;
+        } catch (e) {}
+      }
+
+      /* ----- levels + world map editor ----- */
+      const TOOLS = [
+        ["collision", "🧱 Collision"],
+        ["erase", "🧽 Erase"],
+        ["hero", "🧙 Hero start"],
+        ["goal", "🚩 Goal"],
+        ["enemy", "👹 Enemy"],
+        ["npc", "🧑 NPC"],
+        ["item", "🎁 Item"],
+        ["select", "👆 Select / move"],
+      ];
+      const LIST = { enemy: "enemies", npc: "npcs", item: "items" };
+      const NEW = {
+        enemy: () => ({ name: "Slime", hp: 3, damage: 5, size: 1 }),
+        npc: () => ({
+          name: "Villager",
+          icon: "🧑",
+          size: 1,
+          lines: ["Hello there!"],
+          expect: "",
+          reply: "",
+          hint: "",
+          reward: 0,
+        }),
+        item: () => ({ name: "Coin", icon: "🪙", kind: "coin", amount: 1 }),
+      };
+      const SCH = {
+        enemy: [
+          ["kind", "Look (sprite set)", "select:default"],
+          ["name", "Name"],
+          ["hp", "Health", "number"],
+          ["damage", "Damage to hero", "number"],
+          ["size", "Size ×", "number"],
+          ["opt", "Optional (not needed to finish)", "check"],
+        ],
+        npc: [
+          ["name", "Name"],
+          ["icon", "Icon (emoji)"],
+          ["size", "Size ×", "number"],
+          ["lines", "Dialogue (one message per line)", "lines"],
+          ["expect", "Waits for the student to say (exact text)"],
+          ["reply", "Reply when correct"],
+          ["hint", "Reply when wrong"],
+          ["reward", "Reward coins", "number"],
+          ["opt", "Optional", "check"],
+        ],
+        item: [
+          ["name", "Name"],
+          ["icon", "Icon (emoji)"],
+          ["kind", "Effect", "select:coin,health,stamina,item"],
+          ["amount", "Amount", "number"],
+          ["opt", "Optional", "check"],
+        ],
+        hero: [["size", "Hero start size ×", "number"]],
+      };
+      const FLOOK = [
+        ["style.showGrid", "Show grid", "check"],
+        ["style.gridColor", "Grid color", "color"],
+        ["style.gridAlpha", "Grid opacity (0-1)", "range"],
+        ["style.showNumbers", "Show coordinates", "check"],
+        ["style.floorA", "Floor color A", "color"],
+        ["style.floorB", "Floor color B", "color"],
+        ["style.wallColor", "Collision color", "color"],
+        ["style.showCollisions", "Show collision blocks to students", "check"],
+        ["rules.view", "Camera view (tiles wide)", "number"],
+      ];
+      const FSTAT = [
+        ["stats.health", "Health", "number"],
+        ["stats.max_health", "Max health", "number"],
+        ["stats.stamina", "Stamina", "number"],
+        ["stats.max_stamina", "Max stamina", "number"],
+        ["stats.speed", "Speed ×", "number"],
+        ["stats.size", "Hero size ×", "number"],
+        ["stats.damage", "Attack damage", "number"],
+        ["stats.coins", "Starting coins", "number"],
+        ["rules.walkCost", "Walk stamina cost", "number"],
+        ["rules.jumpCost", "Jump stamina cost", "number"],
+        ["rules.attackCost", "Attack stamina cost", "number"],
+        ["rules.restGain", "Stamina per rest()", "number"],
+        ["rules.aggro", "Enemy chase range (tiles)", "number"],
+      ];
+      let ED = null,
+        tool = "collision",
+        down = false,
+        SEL = null;
+      const mp = $("mp");
+      const gp = (o, p) => p.split(".").reduce((a, k) => a && a[k], o);
+      function setp(o, p, v) {
+        const k = p.split("."),
+          l = k.pop();
+        k.reduce((a, x) => (a[x] = a[x] || {}), o)[l] = v;
+      }
+      function form(el, list, obj) {
+        el.innerHTML = "";
+        for (const [p, l, t = "text"] of list) {
+          const w = document.createElement("label");
+          w.className = "fld";
+          w.append(l);
+          let i;
+          if (t == "lines") {
+            i = document.createElement("textarea");
+            i.rows = 3;
+            i.value = (gp(obj, p) || []).join("\n");
+          } else if (t.startsWith("select")) {
+            i = document.createElement("select");
+            t.slice(7)
+              .split(",")
+              .forEach((o) => i.add(new Option(o, o)));
+            i.value = gp(obj, p) || t.slice(7).split(",")[0];
+          } else {
+            i = document.createElement("input");
+            i.type = t == "check" ? "checkbox" : t;
+            if (t == "check") i.checked = !!gp(obj, p);
+            else {
+              i.value = gp(obj, p) ?? "";
+              if (t == "range") {
+                i.min = 0;
+                i.max = 1;
+                i.step = 0.05;
+              }
+              if (t == "number") i.step = "any";
+            }
+          }
+          i.oninput = i.onchange = () => {
+            setp(
+              obj,
+              p,
+              t == "check"
+                ? i.checked
+                : t == "number" || t == "range"
+                  ? +i.value
+                  : t == "lines"
+                    ? i.value.split("\n").filter(Boolean)
+                    : i.value,
+            );
+            dm();
+          };
+          w.append(i);
+          el.append(w);
+        }
+      }
+      TOOLS.forEach(([k, l]) => {
+        const b = document.createElement("button");
+        b.textContent = l;
+        b.dataset.k = k;
+        b.onclick = () => {
+          tool = k;
+          [...$("tools").children].forEach(
+            (x) => (x.className = x == b ? "on" : ""),
+          );
+        };
+        $("tools").append(b);
+      });
+      $("tools").children[0].className = "on";
+      async function loadLv() {
+        LV = await api("/api/levels");
+        $("ll").innerHTML = "";
+        LV.forEach((l) => {
+          const b = document.createElement("button");
+          b.textContent = l.order + ". " + l.title;
+          b.onclick = () => edit(l);
+          if (ED && ED._id == l._id) b.className = "on";
+          $("ll").append(b);
+        });
+      }
+      function edit(l) {
+        const w = l ? norm(l) : null;
+        ED = l
+          ? { ...l, col: w.map, cfg: w.cfg }
+          : {
+              title: "",
+              goal: "",
+              starter: "",
+              ref: "",
+              bg: "",
+              order: LV.length + 1,
+              col: Array.from({ length: 14 }, () => Array(20).fill(".")),
+              cfg: DEF(),
+            };
+        if (!l) {
+          ED.cfg.hero = { x: 1, y: 1, size: 1 };
+          ED.cfg.goal = { x: 18, y: 12 };
+        }
+        $("ed").hidden = false;
+        $("ti").value = ED.title;
+        $("od").value = ED.order;
+        $("rf").value = ED.ref || "";
+        $("gl").value = ED.goal || "";
+        $("sc").value = ED.starter || "";
+        $("sm").textContent = "";
+        SEL = null;
+        form($("f1"), FLOOK, ED.cfg);
+        form($("f2"), FSTAT, ED.cfg);
+        insp();
+        dm();
+        loadLv();
+      }
+      $("nl").onclick = () => edit(null);
+      function insp() {
+        const el = $("insp");
+        el.innerHTML = "";
+        if (!SEL) {
+          el.innerHTML =
+            '<span class="mu">Choose the 👆 Select tool and click something on the map to edit it.</span>';
+          return;
+        }
+        el.append(
+          Object.assign(document.createElement("b"), {
+            textContent: "Editing: " + SEL.t,
+          }),
+        );
+        const f = document.createElement("div");
+        el.append(f);
+        form(f, SCH[SEL.t], SEL.o);
+        if (SEL.t != "hero") {
+          const b = document.createElement("button");
+          b.className = "d";
+          b.textContent = "Delete";
+          b.onclick = () => {
+            if (SEL.t == "goal") {
+              ED.cfg.goal = null;
+            } else {
+              const a = ED.cfg[LIST[SEL.t]];
+              a.splice(a.indexOf(SEL.o), 1);
+            }
+            SEL = null;
+            insp();
+            dm();
+          };
+          el.append(b);
+        }
+      }
+      function at(x, y) {
+        const C = ED.cfg;
+        if (C.hero.x == x && C.hero.y == y) return { t: "hero", o: C.hero };
+        if (C.goal && C.goal.x == x && C.goal.y == y)
+          return { t: "goal", o: C.goal };
+        for (const t in LIST) {
+          const o = C[LIST[t]].find((o) => o.x == x && o.y == y);
+          if (o) return { t, o };
+        }
+        return null;
+      }
+      function sp(c, ent, x, y, t, fb, mul = 1) {
+        const f = (SPR[ent] || {}).idle || (SPR[ent] || {}).idle_down,
+          k =
+            (SPR._cfg || {})[ent] || (SPR._cfg || {})[ent.split("_")[0]] || {},
+          z = t * (k.s || 1) * mul;
+        if (f && f.length) {
+          const im = img(f[0]);
+          if (im.complete) {
+            c.drawImage(
+              im,
+              (x + 0.5) * t - z / 2 + (k.x || 0) * t,
+              (y + 0.5) * t - z / 2 + (k.y || 0) * t,
+              z,
+              z,
+            );
+            return;
+          }
+          im.onload = () => ED && dm();
+        }
+        c.font = t * 0.65 * mul + "px serif";
+        c.fillText(fb, (x + 0.5) * t, (y + 0.5) * t + 1);
+      }
+      function dm() {
+        const C = ED.cfg,
+          R = ED.col.length,
+          Cw = ED.col[0].length,
+          t = +$("tz").value || 28,
+          st = C.style;
+        mp.width = Cw * t;
+        mp.height = R * t;
+        $("mc").value = Cw;
+        $("mr").value = R;
+        const c = mp.getContext("2d");
+        if (ED.bg) {
+          const im = img(ED.bg);
+          if (im.complete) c.drawImage(im, 0, 0, mp.width, mp.height);
+          else im.onload = () => ED && dm();
+        }
+        for (let y = 0; y < R; y++)
+          for (let x = 0; x < Cw; x++) {
+            if (!ED.bg) {
+              c.fillStyle = (x + y) % 2 ? st.floorB : st.floorA;
+              c.fillRect(x * t, y * t, t, t);
+            }
+            if (ED.col[y][x] == "#") {
+              c.fillStyle = ED.bg ? "rgba(220,40,40,.5)" : st.wallColor;
+              c.fillRect(x * t, y * t, t, t);
+            }
+          }
+        c.strokeStyle = st.gridColor;
+        c.globalAlpha = Math.max(0.25, st.gridAlpha);
+        c.lineWidth = 1;
+        c.beginPath();
+        for (let x = 0; x <= Cw; x++) {
+          c.moveTo(x * t + 0.5, 0);
+          c.lineTo(x * t + 0.5, R * t);
+        }
+        for (let y = 0; y <= R; y++) {
+          c.moveTo(0, y * t + 0.5);
+          c.lineTo(Cw * t, y * t + 0.5);
+        }
+        c.stroke();
+        c.globalAlpha = 1;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.font = t * 0.65 + "px serif";
+        if (C.goal)
+          c.fillText("🚩", (C.goal.x + 0.5) * t, (C.goal.y + 0.5) * t + 1);
+        C.items.forEach((o) =>
+          c.fillText(o.icon || "🎁", (o.x + 0.5) * t, (o.y + 0.5) * t + 1),
+        );
+        C.npcs.forEach((o) =>
+          sp(c, "npc", o.x, o.y, t, o.icon || "🧑", +o.size || 1),
+        );
+        C.enemies.forEach((o) =>
+          sp(
+            c,
+            o.kind && SPR["enemy_" + o.kind] ? "enemy_" + o.kind : "enemy",
+            o.x,
+            o.y,
+            t,
+            "👹",
+            +o.size || 1,
+          ),
+        );
+        sp(
+          c,
+          "hero",
+          C.hero.x,
+          C.hero.y,
+          t,
+          "🧙",
+          (+C.hero.size || 1) * (+C.stats.size || 1),
+        );
+        if (SEL) {
+          c.strokeStyle = "#ffd400";
+          c.lineWidth = 3;
+          c.strokeRect(SEL.o.x * t + 1, SEL.o.y * t + 1, t - 2, t - 2);
+        }
+        if (t >= 22) {
+          c.font = "10px sans-serif";
+          c.fillStyle = "rgba(0,0,0,.6)";
+          c.textAlign = "left";
+          c.textBaseline = "top";
+          for (let x = 0; x < Cw; x++) c.fillText(x + 1, x * t + 2, 1);
+          for (let y = 1; y < R; y++) c.fillText(y + 1, 2, y * t + 2);
+        }
+        $("mt").value = ED.col.map((r) => r.join("")).join("\n");
+      }
+      function act(e, first) {
+        const b = mp.getBoundingClientRect(),
+          Cw = ED.col[0].length,
+          R = ED.col.length,
+          x = Math.floor(((e.clientX - b.left) / b.width) * Cw),
+          y = Math.floor(((e.clientY - b.top) / b.height) * R);
+        if (x < 0 || y < 0 || x >= Cw || y >= R) return;
+        const C = ED.cfg;
+        if (tool == "collision") ED.col[y][x] = "#";
+        else if (tool == "erase") {
+          ED.col[y][x] = ".";
+          for (const k of Object.values(LIST))
+            C[k] = C[k].filter((o) => !(o.x == x && o.y == y));
+          if (C.goal && C.goal.x == x && C.goal.y == y) C.goal = null;
+        } else if (tool == "hero") {
+          C.hero.x = x;
+          C.hero.y = y;
+          SEL = { t: "hero", o: C.hero };
+          insp();
+        } else if (tool == "goal") {
+          C.goal = { x, y };
+          SEL = null;
+          insp();
+        } else if (tool == "select") {
+          if (first) {
+            SEL = at(x, y);
+            if (SEL && SEL.t == "goal") SEL = null;
+            insp();
+          } else if (SEL) {
+            SEL.o.x = x;
+            SEL.o.y = y;
+          }
+        } else if (first) {
+          const o = { x, y, ...NEW[tool]() };
+          C[LIST[tool]].push(o);
+          SEL = { t: tool, o };
+          insp();
+        }
+        dm();
+      }
+      mp.onpointerdown = (e) => {
+        mp.setPointerCapture(e.pointerId);
+        down = true;
+        act(e, true);
+      };
+      mp.onpointermove = (e) => down && act(e, false);
+      mp.onpointerup = () => (down = false);
+      $("tz").oninput = () => ED && dm();
+      $("rs").onclick = () => {
+        const C = +$("mc").value,
+          R = +$("mr").value,
+          cf = ED.cfg;
+        ED.col = Array.from({ length: R }, (_, y) =>
+          Array.from({ length: C }, (_, x) => (ED.col[y] || [])[x] || "."),
+        );
+        for (const k of Object.values(LIST))
+          cf[k] = cf[k].filter((o) => o.x < C && o.y < R);
+        if (cf.goal && (cf.goal.x >= C || cf.goal.y >= R)) cf.goal = null;
+        cf.hero.x = Math.min(cf.hero.x, C - 1);
+        cf.hero.y = Math.min(cf.hero.y, R - 1);
+        dm();
+      };
+      $("mi").onclick = () => {
+        const rows = $("mt")
+            .value.split("\n")
+            .map((r) => r.trim())
+            .filter(Boolean),
+          w = Math.max(...rows.map((r) => r.length)),
+          n = norm({
+            map: rows.map((r) => r.padEnd(w, ".").replace(/[^.#HGCEB]/g, ".")),
+          });
+        ED.col = n.map;
+        Object.assign(ED.cfg, {
+          hero: n.cfg.hero,
+          goal: n.cfg.goal,
+          enemies: n.cfg.enemies,
+          items: n.cfg.items,
+          npcs: [],
+        });
+        dm();
+      };
+      $("bgx").onclick = () => {
+        ED.bg = "";
+        dm();
+      };
+      const readURL = (f) =>
+        new Promise((r) => {
+          const fr = new FileReader();
+          fr.onload = () => r(fr.result);
+          fr.readAsDataURL(f);
+        });
+      $("bgf").onchange = async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        try {
+          ED.bg = (
+            await api("/api/admin/map-image", {
+              method: "POST",
+              body: { dataUrl: await readURL(f) },
+            })
+          ).url;
+          ED.cfg.style.showCollisions = false;
+          form($("f1"), FLOOK, ED.cfg);
+          dm();
+        } catch (x) {
+          $("sm").textContent = x.message;
+        }
+      };
+      $("sv").onclick = async () => {
+        const b = {
+          title: $("ti").value,
+          order: $("od").value,
+          ref: $("rf").value,
+          goal: $("gl").value,
+          starter: $("sc").value,
+          bg: ED.bg,
+          map: ED.col.map((r) => r.join("")),
+          cfg: ED.cfg,
+        };
+        try {
+          const l = ED._id
+            ? await api("/api/admin/levels/" + ED._id, {
+                method: "PUT",
+                body: b,
+              })
+            : await api("/api/admin/levels", { method: "POST", body: b });
+          ED._id = l._id;
+          $("sm").textContent = "Saved ✓";
+          await loadLv();
+        } catch (e) {
+          $("sm").textContent = e.message;
+        }
+      };
+      $("dl").onclick = async () => {
+        if (ED._id && confirm("Delete this level?")) {
+          await api("/api/admin/levels/" + ED._id, { method: "DELETE" });
+          ED = null;
+          $("ed").hidden = true;
+          loadLv();
+        } else if (!ED._id) {
+          ED = null;
+          $("ed").hidden = true;
+        }
+      };
+
+      /* ----- sprite studio (saved to the assets folder by the server) ----- */
+      const STATES = [
+          "idle",
+          "hurt",
+          "die",
+          ...["idle", "walk", "attack", "jump"].flatMap((a) =>
+            ["up", "down", "left", "right"].map((d) => a + "_" + d),
+          ),
+        ],
+        ac = $("ac"),
+        ax = ac.getContext("2d");
+      let A = { img: null };
+      STATES.forEach((s) => $("st").add(new Option(s, s)));
+      let dirty = false;
+      async function loadSpr() {
+        SPR = await fetch("/api/sprites").then((r) => r.json());
+        const cur = $("ent").value;
+        $("ent").innerHTML = "";
+        Object.keys(SPR)
+          .filter((k) => k != "_cfg")
+          .sort()
+          .forEach((k) =>
+            $("ent").add(
+              new Option(
+                k == "hero"
+                  ? "Hero"
+                  : k == "npc"
+                    ? "NPC"
+                    : k == "enemy"
+                      ? "Enemy (default)"
+                      : "Enemy: " + k.slice(6),
+                k,
+              ),
+            ),
+          );
+        $("ent").value = SPR[cur] ? cur : "hero";
+        SCH.enemy[0][2] =
+          "select:default," +
+          Object.keys(SPR)
+            .filter((k) => k.startsWith("enemy_"))
+            .map((k) => k.slice(6))
+            .join(",")
+            .replace(/,$/, "");
+        thumbs();
+        if (!dirty) loadCfg();
+        if (ED) dm();
+      }
+      const cfg = () => ({
+        s: $("sz").value / 100,
+        x: $("ox").value / 100,
+        y: $("oy").value / 100,
+        ms: +$("an").value,
+      });
+      const lab = () => {
+        $("szv").textContent = $("sz").value + "%";
+        $("oxv").textContent = $("ox").value + "%";
+        $("oyv").textContent = $("oy").value + "%";
+        $("anv").textContent = $("an").value + " ms/frame";
+      };
+      function loadCfg() {
+        const k = (SPR._cfg || {})[$("ent").value] || {
+          s: 1,
+          x: 0,
+          y: 0,
+          ms: 130,
+        };
+        $("an").value = k.ms || 130;
+        $("sz").value = Math.round(k.s * 100);
+        $("ox").value = Math.round(k.x * 100);
+        $("oy").value = Math.round(k.y * 100);
+        lab();
+        dirty = false;
+      }
+      ["sz", "ox", "oy", "an"].forEach(
+        (i) =>
+          ($(i).oninput = () => {
+            lab();
+            dirty = true;
+          }),
+      );
+      $("scfg").onclick = async () => {
+        try {
+          await api("/api/admin/sprite-config", {
+            method: "POST",
+            body: { ent: $("ent").value, ...cfg() },
+          });
+          dirty = false;
+          $("cm").textContent = "Saved ✓";
+          await loadSpr();
+        } catch (e) {
+          $("cm").textContent = e.message;
+        }
+      };
+      const frames = () => (SPR[$("ent").value] || {})[$("st").value] || [];
+      function thumbs() {
+        $("th").innerHTML = frames()
+          .map((u) => '<img src="' + u + '" alt="frame">')
+          .join("");
+        [...$("st").options].forEach((o) => {
+          const n = ((SPR[$("ent").value] || {})[o.value] || []).length;
+          o.textContent = o.value + (n ? " ✓ (" + n + ")" : "");
+        });
+      }
+      $("ent").onchange = () => {
+        thumbs();
+        loadCfg();
+      };
+      $("st").onchange = thumbs;
+      function grid() {
+        const im = A.img;
+        if (!im) return;
+        const s = Math.min(4, 480 / im.width);
+        ac.width = im.width * s;
+        ac.height = im.height * s;
+        ax.imageSmoothingEnabled = false;
+        ax.drawImage(im, 0, 0, ac.width, ac.height);
+        const C = Math.max(1, +$("cols").value | 0),
+          R = Math.max(1, +$("rows").value | 0),
+          cw = ac.width / C,
+          ch = ac.height / R,
+          sr = Math.min(R, Math.max(1, +$("row").value | 0)) - 1;
+        ax.fillStyle = "rgba(255,59,59,.25)";
+        ax.fillRect(0, sr * ch, ac.width, ch);
+        ax.strokeStyle = "#ff3b3b";
+        ax.fillStyle = "#ff3b3b";
+        ax.lineWidth = 2;
+        ax.font = "13px sans-serif";
+        ax.beginPath();
+        for (let i = 0; i <= C; i++) {
+          ax.moveTo(i * cw, 0);
+          ax.lineTo(i * cw, ac.height);
+        }
+        for (let j = 0; j <= R; j++) {
+          ax.moveTo(0, j * ch);
+          ax.lineTo(ac.width, j * ch);
+        }
+        ax.stroke();
+        for (let j = 0; j < R; j++)
+          for (let i = 0; i < C; i++)
+            ax.fillText(j + 1 + "·" + (i + 1), i * cw + 4, j * ch + 14);
+      }
+      $("file").onchange = (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const im = new Image();
+        im.onload = () => {
+          A.img = im;
+          grid();
+        };
+        im.src = URL.createObjectURL(f);
+      };
+      $("cols").oninput = $("rows").oninput = $("row").oninput = grid;
+      ac.onclick = (e) => {
+        const b = ac.getBoundingClientRect(),
+          R = Math.max(1, +$("rows").value | 0);
+        $("row").value = Math.min(
+          R,
+          Math.floor(((e.clientY - b.top) / b.height) * R) + 1,
+        );
+        grid();
+      };
+      function cut(x, y, w, h) {
+        const o = document.createElement("canvas"),
+          k = Math.min(1, 128 / Math.max(w, h));
+        o.width = Math.max(1, (w * k) | 0);
+        o.height = Math.max(1, (h * k) | 0);
+        o.getContext("2d").drawImage(
+          A.img,
+          x,
+          y,
+          w,
+          h,
+          0,
+          0,
+          o.width,
+          o.height,
+        );
+        return o.toDataURL("image/png");
+      }
+      async function putSpr(fr) {
+        try {
+          await api("/api/admin/sprites", {
+            method: "POST",
+            body: { ent: $("ent").value, state: $("st").value, frames: fr },
+          });
+          $("pm").textContent = "Saved ✓";
+          await loadSpr();
+        } catch (e) {
+          $("pm").textContent = e.message;
+        }
+      }
+      $("save").onclick = () => {
+        if (!A.img) return alert("Upload a sprite sheet first");
+        const C = Math.max(1, +$("cols").value | 0),
+          R = Math.max(1, +$("rows").value | 0),
+          w = A.img.width / C,
+          h = A.img.height / R,
+          r = Math.min(R, Math.max(1, +$("row").value | 0)) - 1,
+          f = [];
+        for (let q = 0; q < C; q++)
+          f.push(
+            cut(
+              Math.round(q * w),
+              Math.round(r * h),
+              Math.round(w),
+              Math.round(h),
+            ),
+          );
+        putSpr(f);
+      };
+      $("clr").onclick = () =>
+        confirm("Remove this state’s frames?") && putSpr([]);
+      const px = $("pv").getContext("2d");
+      px.imageSmoothingEnabled = false;
+      (function pl() {
+        if (!$("P").hidden) {
+          const f = frames(),
+            k = cfg();
+          px.clearRect(0, 0, 128, 128);
+          px.strokeStyle = "#ff3b3b";
+          px.lineWidth = 2;
+          px.strokeRect(1, 1, 126, 126);
+          px.globalAlpha = 0.3;
+          px.beginPath();
+          px.moveTo(64, 0);
+          px.lineTo(64, 128);
+          px.moveTo(0, 64);
+          px.lineTo(128, 64);
+          px.stroke();
+          px.globalAlpha = 1;
+          if (f.length) {
+            const im = img(
+              f[Math.floor(performance.now() / (k.ms || 130)) % f.length],
+            );
+            if (im.complete) {
+              const z = 128 * k.s;
+              px.drawImage(
+                im,
+                (128 - z) / 2 + k.x * 128,
+                (128 - z) / 2 + k.y * 128,
+                z,
+                z,
+              );
+            }
+          }
+        }
+        requestAnimationFrame(pl);
+      })();
+
+      /* ----- build enemies from the LPC generator (composed in the browser, saved through the sprite API) ----- */
+      let LC = null;
+      const PRESETS = [
+        ["Skeleton", "skeleton", /skeleton/, "dagger|sword|club|helm"],
+        ["Zombie", "zombie", /zombie/, "ragged|shirt|pants"],
+        ["Orc", "orc", /orc/, "club|axe|helm"],
+        ["Goblin", "goblin", /goblin/, "dagger|club"],
+        ["Wolf", "wolf", /wolf/, ""],
+        ["Cat", "cat", /(^|_)cat/, ""],
+        ["Dog", "dog", /(^|_)dog/, ""],
+        ["Rat", "rat", /(^|_)rat/, ""],
+        ["Bat", "bat", /(^|_)bat/, ""],
+        ["Boar", "boar", /boar|pig/, ""],
+        ["Snake", "snake", /snake/, ""],
+        ["Spider", "spider", /spider/, ""],
+        ["Bee", "bee", /(^|_)bee/, ""],
+        ["Slime", "slime", /slime/, ""],
+      ];
+      const BASEISH = /body|monster|animal|creature/;
+      async function lpcLoad() {
+        if (LC) return LC;
+        const r = await fetch("/api/lpc/catalog").then((r) => r.json());
+        if (!r.items) {
+          $("lpcmsg").textContent =
+            "⚠ LPC folder not found. Clone the LPC generator into ./lpc (README step 3), restart, and come back.";
+          return null;
+        }
+        LC = r.items;
+        const bases = LC.filter(
+          (i) => BASEISH.test(i.type) || PRESETS.some((p) => p[2].test(i.id)),
+        );
+        $("lb").innerHTML = "";
+        bases.forEach((i) =>
+          $("lb").add(new Option(i.id + " (" + i.type + ")", i.id)),
+        );
+        $("lp").innerHTML = '<option value="">Presets...</option>';
+        PRESETS.forEach((p, k) => {
+          const f = bases.find((i) => p[2].test(i.id));
+          if (f) $("lp").add(new Option(p[0], k));
+        });
+        $("lpcmsg").textContent =
+          $("lp").options.length > 1
+            ? "LPC parts found: " +
+              LC.length +
+              ". Presets listed are the ones available in your LPC folder."
+            : "LPC parts found: " +
+              LC.length +
+              '. No ready presets matched, use "Search parts" to find a base.';
+        return LC;
+      }
+      $("lp").onchange = () => {
+        const p = PRESETS[$("lp").value];
+        if (!p) return;
+        const f = LC.find(
+          (i) => p[2].test(i.id) && (BASEISH.test(i.type) || true),
+        );
+        $("lk").value = p[1];
+        if (f) $("lb").value = f.id;
+        $("lx").value = p[3].replace(/\|/g, ", ");
+      };
+      $("lsr").onclick = async () => {
+        if (!(await lpcLoad())) return;
+        const q = ($("lx").value.split(",").pop() || $("lk").value)
+          .trim()
+          .toLowerCase();
+        $("lres").textContent = q
+          ? LC.filter((i) => (i.id + i.name).toLowerCase().includes(q))
+              .slice(0, 60)
+              .map((i) => i.id)
+              .join(" · ") || "nothing found"
+          : "Type a word in the extra parts box first.";
+      };
+      const pick = (w) => {
+        w = w.trim().toLowerCase();
+        return (
+          w &&
+          (LC.find((i) => i.id == w) ||
+            LC.find((i) => i.id.includes(w.replace(/\s+/g, "_"))))
+        );
+      };
+      const loadIm = (u) =>
+        new Promise((r) => {
+          const i = new Image();
+          i.onload = () => r(i);
+          i.onerror = () => r(null);
+          i.src = u;
+        });
+      async function sheetFor(parts, body, anim) {
+        const L = [];
+        for (const p of parts)
+          for (const ly of p.it.layers) {
+            const b =
+              ly.bt[body] ||
+              ly.bt.male ||
+              Object.values(ly.bt).find((v) => typeof v == "string");
+            if (!b) continue;
+            if (p.it.anims.length && !p.it.anims.includes(anim)) continue;
+            L.push({
+              z: ly.z,
+              u:
+                "/lpc/spritesheets/" +
+                b +
+                anim +
+                (p.it.variants.length
+                  ? "/" +
+                    (p.v && p.it.variants.includes(p.v)
+                      ? p.v
+                      : p.it.variants[0])
+                  : "") +
+                ".png",
+            });
+          }
+        L.sort((a, b) => a.z - b.z);
+        const ims = (await Promise.all(L.map((l) => loadIm(l.u)))).filter(
+          Boolean,
+        );
+        if (!ims.length) return null;
+        const w = ims[0].width,
+          h = ims[0].height,
+          cv = document.createElement("canvas");
+        cv.width = w;
+        cv.height = h;
+        const x = cv.getContext("2d");
+        ims.forEach((i) => {
+          if (i.width == w && i.height == h) x.drawImage(i, 0, 0);
+        });
+        return cv;
+      }
+      async function buildKind(kind, baseId, color, extras, status) {
+        const base = LC.find((i) => i.id == baseId);
+        if (!base) throw new Error("Pick a base part");
+        const parts = [{ it: base, v: color }];
+        const head = LC.find(
+          (i) =>
+            i.type == "head" &&
+            base.id.replace(/^body_?/, "") &&
+            i.id.includes(base.id.replace(/^body_?/, "")),
+        );
+        if (head && head !== base) parts.push({ it: head, v: color });
+        for (const w of extras) {
+          const it = pick(w);
+          if (it && !parts.some((p) => p.it === it)) parts.push({ it, v: "" });
+        }
+        const body =
+            ["male", "female", "muscular", "teen", "child", "pregnant"].find(
+              (b) => base.layers.some((l) => l.bt[b]),
+            ) || "male",
+          ent = "enemy_" + kind,
+          dirs = ["up", "left", "down", "right"],
+          ROW = { up: 0, left: 1, down: 2, right: 3 };
+        const cut = (cv, col, row) => {
+          const o = document.createElement("canvas");
+          o.width = o.height = 64;
+          o.getContext("2d").drawImage(
+            cv,
+            col * 64,
+            row * 64,
+            64,
+            64,
+            0,
+            0,
+            64,
+            64,
+          );
+          return o.toDataURL("image/png");
+        };
+        const jobs = [
+          ["idle", "idle", false],
+          ["walk", "walk", false],
+          ["attack", "slash", false],
+        ];
+        let n = 0;
+        const put = async (state, fr) => {
+          if (fr.length)
+            await api("/api/admin/sprites", {
+              method: "POST",
+              body: { ent, state, frames: fr },
+            });
+        };
+        for (const [st, anim] of jobs) {
+          status("Building " + kind + " · " + st + "...");
+          const cv = await sheetFor(parts, body, anim);
+          if (!cv) continue;
+          const cols = Math.max(1, Math.round(cv.width / 64)),
+            rows = Math.round(cv.height / 64);
+          for (const d of dirs) {
+            const row = rows < 4 ? 0 : ROW[d],
+              fr = [];
+            for (let c = 0; c < cols; c++) fr.push(cut(cv, c, row));
+            await put(st + "_" + d, fr);
+            n++;
+          }
+        }
+        status("Building " + kind + " · hurt / die...");
+        const hv = await sheetFor(parts, body, "hurt");
+        if (hv) {
+          const cols = Math.max(1, Math.round(hv.width / 64)),
+            fr = [];
+          for (let c = 0; c < cols; c++) fr.push(cut(hv, c, 0));
+          await put("hurt", fr);
+          await put("die", [fr[fr.length - 1]]);
+        }
+        if (!n)
+          throw new Error(
+            'No sheets found for "' +
+              baseId +
+              '". It may not have walk/idle animations.',
+          );
+        return n;
+      }
+      $("lgo").onclick = async () => {
+        try {
+          if (!(await lpcLoad())) return;
+          const kind = $("lk")
+            .value.toLowerCase()
+            .replace(/[^a-z0-9]/g, "")
+            .slice(0, 16);
+          if (kind.length < 2)
+            throw new Error("Give it a name (2+ letters or numbers)");
+          await buildKind(
+            kind,
+            $("lb").value,
+            $("lc").value.trim(),
+            $("lx").value.split(","),
+            (m) => ($("lst").textContent = m),
+          );
+          $("lst").textContent =
+            'Saved ✓ "' +
+            kind +
+            '". Choose it under "Look (sprite set)" when editing an enemy.';
+          await loadSpr();
+        } catch (e) {
+          $("lst").textContent = "⚠ " + e.message;
+        }
+      };
+      $("lall").onclick = async () => {
+        try {
+          if (!(await lpcLoad())) return;
+          let ok = [];
+          for (const p of PRESETS) {
+            const f = LC.find((i) => p[2].test(i.id) && BASEISH.test(i.type));
+            if (!f) continue;
+            try {
+              await buildKind(
+                p[1],
+                f.id,
+                "",
+                p[3].split("|"),
+                (m) => ($("lst").textContent = m),
+              );
+              ok.push(p[1]);
+            } catch (e) {}
+          }
+          $("lst").textContent = ok.length
+            ? "Built: " + ok.join(", ") + " ✓"
+            : "No presets matched your LPC folder: use the manual builder above.";
+          await loadSpr();
+        } catch (e) {
+          $("lst").textContent = "⚠ " + e.message;
+        }
+      };
+      document
+        .querySelector('[data-t="P"]')
+        .addEventListener("click", () => lpcLoad().catch(() => {}));
+
+      /* ----- students ----- */
+      let STU = [];
+      async function students() {
+        STU = await api("/api/admin/students");
+        await loadLv();
+        const t = $("stb");
+        t.innerHTML =
+          '<tr><th class="n">Student</th><th>Done</th><th>Last active</th>' +
+          LV.map(
+            (l, i) => '<th title="' + l.title + '">' + (i + 1) + "</th>",
+          ).join("") +
+          "<th></th></tr>" +
+          STU.map((s, u) => {
+            const p = s.progress || {},
+              d = LV.filter((l) => (p[l._id] || {}).completed).length;
+            return (
+              '<tr><td class="n">' +
+              esc(s.fullName) +
+              "</td><td>" +
+              d +
+              "/" +
+              LV.length +
+              "</td><td>" +
+              (s.lastSeen ? new Date(s.lastSeen).toLocaleString() : "-") +
+              "</td>" +
+              LV.map((l, i) => {
+                const q = p[l._id];
+                return (
+                  '<td data-u="' +
+                  u +
+                  '" data-l="' +
+                  i +
+                  '">' +
+                  (q
+                    ? (q.completed ? "✓" : "·") +
+                      " <small>" +
+                      (q.attempts || 0) +
+                      "</small>"
+                    : "") +
+                  "</td>"
+                );
+              }).join("") +
+              '<td><button class="d" data-del="' +
+              u +
+              '">✕</button></td></tr>'
+            );
+          }).join("");
+      }
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+      $("stb").onclick = async (e) => {
+        const t = e.target;
+        if (t.dataset.del) {
+          const s = STU[t.dataset.del];
+          if (confirm("Delete " + s.fullName + " and all progress?")) {
+            await api("/api/admin/students/" + s._id, { method: "DELETE" });
+            students();
+          }
+          return;
+        }
+        const td = t.closest("td[data-u]");
+        if (!td) return;
+        const s = STU[td.dataset.u],
+          l = LV[td.dataset.l],
+          q = (s.progress || {})[l._id];
+        $("cd").hidden = false;
+        $("cd").textContent =
+          s.fullName +
+          " · " +
+          l.title +
+          (q
+            ? " · attempts: " +
+              q.attempts +
+              (q.completed
+                ? " · completed " + new Date(q.at).toLocaleString()
+                : "")
+            : "") +
+          "\n\n" +
+          (q ? q.code : "(no attempt)");
+      };
+      $("rf2").onclick = students;
+      if (TOK) init();
+    </script>
+  </body>
+</html>

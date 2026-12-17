@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MKC</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+
+    <link rel="shortcut icon" href="logo-mkc.jpg" type="image/x-icon" />
+    <style>
+      :root {
+        --bg: #f6f5fb;
+        --card: #fff;
+        --tx: #23212f;
+        --mu: #6b6880;
+        --ac: #6d4aff;
+        --bd: #dcd9ea;
+        --cb: #17151f;
+        --cf: #e8e6f5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #15131c;
+          --card: #1f1c2a;
+          --tx: #ece9f8;
+          --mu: #9a96b3;
+          --bd: #35314a;
+        }
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--tx);
+        font:
+          15px/1.45 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 16px;
+        background: var(--card);
+        border-bottom: 1px solid var(--bd);
+      }
+      button,
+      input {
+        font: inherit;
+        color: var(--tx);
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 8px;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+      input[type="text"],
+      input[type="password"] {
+        cursor: text;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 4px 0;
+      }
+      button.p {
+        background: var(--ac);
+        color: #fff;
+        border-color: var(--ac);
+      }
+      button.on {
+        outline: 2px solid var(--ac);
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(300px, 700px) minmax(300px, 1fr);
+        gap: 16px;
+        padding: 16px;
+        max-width: 1300px;
+        margin: auto;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 12px;
+        padding: 12px;
+        min-width: 0;
+      }
+      canvas {
+        max-width: 100%;
+        border-radius: 8px;
+        display: block;
+        margin: 8px 0;
+        image-rendering: pixelated;
+      }
+      #lv {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      textarea {
+        width: 100%;
+        height: 260px;
+        box-sizing: border-box;
+        background: var(--cb);
+        color: var(--cf);
+        font:
+          14px/1.5 ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        border-radius: 8px;
+        border: 1px solid var(--bd);
+        padding: 10px;
+        resize: vertical;
+        tab-size: 4;
+      }
+      #out {
+        background: var(--cb);
+        color: var(--cf);
+        border-radius: 8px;
+        padding: 10px;
+        min-height: 70px;
+        max-height: 170px;
+        overflow: auto;
+        margin: 8px 0;
+        white-space: pre-wrap;
+        font:
+          13px ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+      }
+      .er {
+        color: #ff8a8a;
+      }
+      .ok {
+        color: #6ee7a0;
+      }
+      .sy {
+        color: #ffd479;
+      }
+      .mu {
+        color: var(--mu);
+        font-size: 13px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 6px 0;
+      }
+      #vars {
+        font:
+          12px ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 6px 8px;
+        overflow-wrap: anywhere;
+      }
+      a.btn {
+        display: inline-block;
+        text-decoration: none;
+        color: var(--tx);
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 14px;
+      }
+      a.btn:hover {
+        border-color: var(--ac);
+      }
+      details {
+        margin: 8px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      code {
+        background: var(--bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      #labl a {
+        color: var(--ac);
+        text-decoration: none;
+      }
+      #labl {
+        max-height: 180px;
+        overflow: auto;
+        font-size: 13px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .brand img {
+        width: 50px;
+        border-radius: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="logo-mkc.jpg" alt="logo" />
+      </div>
+      <span
+        ><span id="who" class="mu"></span>
+        <button id="lo" hidden>Log out</button></span
+      >
+    </header>
+
+    <div id="auth" class="card" style="max-width: 340px; margin: 40px auto">
+      <b>Welcome! Log in or create your account</b>
+      <input
+        type="text"
+        id="fn"
+        placeholder="Full name"
+        autocomplete="name"
+      /><input
+        type="password"
+        id="pw"
+        placeholder="Password"
+        autocomplete="current-password"
+      />
+      <div class="row">
+        <button class="p" id="bl">Log in</button
+        ><button id="br">Create account</button>
+      </div>
+      <div id="msg" class="mu"></div>
+    </div>
+
+    <main id="S" hidden>
+      <section class="card">
+        <div id="lv"></div>
+        <canvas id="gc"></canvas>
+        <div id="vars"></div>
+        <div class="mu">
+          Each square is 1 step. Numbers show the column (top) and the row
+          (left).
+        </div>
+        <p id="goal"></p>
+        <div class="row">
+          <button class="p" id="run">▶ Run</button
+          ><button id="stop">■ Stop</button><button id="rst">↺ Reset</button
+          ><label class="mu"
+            >Speed
+            <input
+              type="range"
+              id="spd"
+              min="120"
+              max="900"
+              value="380"
+              style="width: 90px"
+          /></label>
+        </div>
+      </section>
+      <section class="card">
+        <b>Your code</b><textarea id="code" spellcheck="false"></textarea>
+        <div id="out"></div>
+        <div class="mu" id="ref"></div>
+        <div class="row">
+          <b>📘 Guides (PDF)</b>
+          <a
+            class="btn"
+            href="/guides/codequest-guide-1-python-basics.pdf"
+            download
+            >⬇ 1 · Variables, moving &amp; fighting</a
+          >
+          <a class="btn" href="/guides/codequest-guide-2-character.pdf" download
+            >⬇ 2 · Design your hero with code</a
+          >
+        </div>
+        <details id="labd">
+          <summary>🎨 Character lab</summary>
+          <canvas id="labc" width="448" height="112"></canvas>
+          <input
+            type="text"
+            id="labq"
+            placeholder="Search parts (hair, shirt, boots...)"
+          />
+          <div id="labl" class="mu"></div>
+          <div class="mu">
+            Click a part to add the right function (like
+            <code>wear_shirt(...)</code>) to your code. Art: Liberated Pixel Cup
+            contributors, see <a href="/lpc/CREDITS.csv">credits</a>.
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+    </script>
+    <script src="/shared.js"></script>
+    <script src="/interp.js"></script>
+    <script src="/game.js"></script>
+    <script>
+      let PROG = {},
+        CODE = {},
+        started = false,
+        TOK = localStorage.getItem("cq_t");
+      const api = async (u, o = {}) => {
+        const r = await fetch(u, {
+          ...o,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + TOK,
+          },
+          body: o.body && JSON.stringify(o.body),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok)
+          throw Object.assign(new Error(j.error || "Server error"), {
+            s: r.status,
+          });
+        return j;
+      };
+
+      async function sign(kind) {
+        try {
+          const j = await api("/api/" + kind, {
+            method: "POST",
+            body: { fullName: $("fn").value, password: $("pw").value },
+          });
+          TOK = j.token;
+          localStorage.setItem("cq_t", TOK);
+          start();
+        } catch (e) {
+          $("msg").textContent = e.message;
+        }
+      }
+      $("bl").onclick = () => sign("login");
+      $("br").onclick = () => sign("register");
+      $("pw").onkeydown = (e) => {
+        if (e.key == "Enter") sign("login");
+      };
+      function logout() {
+        stopRun();
+        api("/api/session/end", { method: "POST" }).catch(() => {});
+        localStorage.removeItem("cq_t");
+        TOK = null;
+        $("auth").hidden = false;
+        $("S").hidden = true;
+        $("lo").hidden = true;
+        $("who").textContent = "";
+      }
+      $("lo").onclick = logout;
+      setInterval(() => {
+        if (TOK && !$("S").hidden)
+          api("/api/session/heartbeat", { method: "POST" }).catch(() => {});
+      }, 60000);
+      async function start() {
+        let m;
+        try {
+          [LVS, m, SP] = await Promise.all([
+            api("/api/levels"),
+            api("/api/me"),
+            fetch("/api/sprites").then((r) => r.json()),
+          ]);
+        } catch (e) {
+          return logout();
+        }
+        PROG = m.progress || {};
+        CODE = {};
+        G = null;
+        $("who").textContent = m.name;
+        $("auth").hidden = true;
+        $("S").hidden = false;
+        $("lo").hidden = false;
+        if (!LVS.length) {
+          $("goal").textContent =
+            m.hasEnrollment && !m.activeEnrollment
+              ? "Your enrollment is inactive or expired. Please contact the staff team."
+              : "No levels yet. Ask your teacher.";
+          return;
+        }
+        lpcInit();
+        const f = LVS.findIndex((l) => !(PROG[l._id] || {}).completed);
+        pick(f < 0 ? 0 : f);
+        if (!started) {
+          started = true;
+          requestAnimationFrame(draw);
+        }
+      }
+
+      function pick(i) {
+        stopRun();
+        if (G && LVS[LI]) CODE[LVS[LI]._id] = $("code").value;
+        const l = LVS[i];
+        $("code").value = CODE[l._id] ?? (PROG[l._id] || {}).code ?? l.starter;
+        load(i);
+        $("goal").textContent =
+          "Level " + (i + 1) + " · " + l.title + ": " + l.goal;
+        $("ref").textContent = l.ref
+          ? "Functions for this level: " + l.ref
+          : "";
+        mkLv();
+      }
+      function mkLv() {
+        $("lv").innerHTML = "";
+        LVS.forEach((l, i) => {
+          const b = document.createElement("button");
+          b.textContent =
+            ((PROG[l._id] || {}).completed ? "✓ " : "") +
+            (i + 1) +
+            ". " +
+            l.title;
+          if (i == LI) b.className = "on";
+          b.onclick = () => pick(i);
+          $("lv").append(b);
+        });
+      }
+      function onDone(ok) {
+        const id = LVS[LI]._id;
+        api("/api/progress", {
+          method: "POST",
+          body: { levelId: id, code: $("code").value, completed: ok },
+        }).catch(() => {});
+        if (ok) {
+          PROG[id] = { ...PROG[id], completed: true };
+          mkLv();
+        }
+      }
+
+      $("run").onclick = go;
+      $("stop").onclick = stopRun;
+      $("rst").onclick = () => {
+        stopRun();
+        load(LI);
+      };
+      $("code").addEventListener("keydown", (e) => {
+        if (e.key == "Tab") {
+          e.preventDefault();
+          const t = e.target;
+          t.setRangeText("    ", t.selectionStart, t.selectionEnd, "end");
+        }
+      });
+      $("labq").oninput = labList;
+      $("labl").onclick = (e) => {
+        const a = e.target.closest("a[data-w]");
+        if (!a) return;
+        e.preventDefault();
+        const t = $("code");
+        const it = (LPC.cat || []).find((i) => i.id == a.dataset.w),
+          sl =
+            it &&
+            Object.keys(SLOTS).find(
+              (k) =>
+                SLOTS[k].test(it.type.toLowerCase()) &&
+                !/^(body|head)$/.test(it.type),
+            ),
+          fn =
+            sl == "hair"
+              ? "set_hair"
+              : sl == "weapon"
+                ? "hold_weapon"
+                : sl
+                  ? "wear_" + sl
+                  : "wear";
+        t.value =
+          t.value.replace(/\n*$/, "\n") + fn + '("' + a.dataset.w + '")\n';
+      };
+      if (TOK) start();
+    </script>
+  </body>
+</html>
