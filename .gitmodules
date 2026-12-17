@@ -1,0 +1,3 @@
+[submodule "lpc"]
+	path = lpc
+	url = https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator.git
