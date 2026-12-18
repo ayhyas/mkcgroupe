@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MKC · Management</title>
+
+    <link rel="shortcut icon" href="logo-mkc.jpg" type="image/x-icon" />
+    <style>
+      :root {
+        --bg: #f5f6fb;
+        --panel: #fff;
+        --ink: #202337;
+        --muted: #747991;
+        --line: #e5e7f0;
+        --accent: #6748e8;
+        --green: #16845b;
+        --red: #c74654;
+        --amber: #a66a08;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.5 Inter,
+          system-ui,
+          Segoe UI,
+          sans-serif;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 9px 11px;
+        background: #fff;
+        color: var(--ink);
+      }
+      button {
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      button.danger {
+        color: var(--red);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 235px 1fr;
+        min-height: 100vh;
+      }
+      .side {
+        background: #211d35;
+        color: #fff;
+        padding: 22px 14px;
+      }
+      .brand {
+        font-size: 19px;
+        font-weight: 800;
+        padding: 0 10px 22px;
+      }
+
+      .brand img {
+        width: 50px;
+        border-radius: 100%;
+      }
+      .side nav {
+        display: grid;
+        gap: 5px;
+      }
+      .side nav button {
+        background: transparent;
+        border: 0;
+        color: #c9c5db;
+        text-align: left;
+        padding: 11px 12px;
+      }
+      .side nav button.active,
+      .side nav button:hover {
+        background: #393253;
+        color: #fff;
+      }
+      .side .bottom {
+        margin-top: 30px;
+      }
+      .main {
+        min-width: 0;
+      }
+      .top {
+        height: 68px;
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 28px;
+      }
+      .content {
+        padding: 26px;
+        max-width: 1500px;
+        margin: auto;
+      }
+      .heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      .heading h1 {
+        margin: 0;
+        font-size: 24px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 17px;
+        min-width: 0;
+      }
+      .metric small {
+        color: var(--muted);
+      }
+      .metric strong {
+        display: block;
+        font-size: 26px;
+        margin-top: 8px;
+      }
+      .metric .hint {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .section {
+        margin-top: 18px;
+      }
+      .section h2 {
+        font-size: 16px;
+        margin: 0 0 12px;
+      }
+      .tablewrap {
+        overflow: auto;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-size: 12px;
+        color: var(--muted);
+        background: #fafaff;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      .pill {
+        display: inline-block;
+        border-radius: 20px;
+        padding: 3px 8px;
+        background: #efedff;
+        color: #5a43c5;
+        font-size: 12px;
+      }
+      .pill.good {
+        background: #e7f6ef;
+        color: var(--green);
+      }
+      .pill.bad {
+        background: #fff0f0;
+        color: var(--red);
+      }
+      .pill.warn {
+        background: #fff6e5;
+        color: var(--amber);
+      }
+      .toolbar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      .toolbar input,
+      .toolbar select {
+        min-width: 140px;
+      }
+      .formgrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .formgrid label {
+        display: grid;
+        gap: 4px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .formgrid .wide {
+        grid-column: 1/-1;
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+      }
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: #17142b88;
+        display: grid;
+        place-items: center;
+        padding: 15px;
+        z-index: 5;
+      }
+      .dialog {
+        background: #fff;
+        border-radius: 16px;
+        padding: 22px;
+        width: min(580px, 100%);
+        max-height: 90vh;
+        overflow: auto;
+      }
+      .dialog h2 {
+        margin-top: 0;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .notice {
+        padding: 12px;
+        border-radius: 10px;
+        background: #fff6df;
+        color: #79560b;
+        margin-bottom: 12px;
+      }
+      .empty {
+        padding: 30px;
+        text-align: center;
+        color: var(--muted);
+      }
+      @media (max-width: 950px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .layout {
+          grid-template-columns: 190px 1fr;
+        }
+        .content {
+          padding: 18px;
+        }
+      }
+      @media (max-width: 650px) {
+        .layout {
+          display: block;
+        }
+        .side {
+          padding: 12px;
+        }
+        .brand {
+          padding: 4px 8px 12px;
+        }
+        .side nav {
+          display: flex;
+          overflow: auto;
+        }
+        .side nav button {
+          white-space: nowrap;
+        }
+        .side .bottom {
+          display: none;
+        }
+        .top {
+          height: 54px;
+          padding: 0 15px;
+        }
+        .content {
+          padding: 14px;
+        }
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .formgrid {
+          grid-template-columns: 1fr;
+        }
+        .formgrid .wide {
+          grid-column: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="login"
+      class="card"
+      style="max-width: 360px; margin: 12vh auto; padding: 25px"
+    >
+      <h2>MKC Management</h2>
+      <p class="muted">Sign in with your staff or administrator account.</p>
+      <input
+        id="loginName"
+        placeholder="Username"
+        style="width: 100%; margin: 5px 0"
+      /><input
+        id="loginPass"
+        type="password"
+        placeholder="Password"
+        style="width: 100%; margin: 5px 0"
+      /><button
+        class="primary"
+        id="loginBtn"
+        style="width: 100%; margin-top: 8px"
+      >
+        Sign in
+      </button>
+      <p id="loginError" class="muted"></p>
+    </div>
+    <div id="app" class="layout hidden">
+      <aside class="side">
+        <div class="brand">
+          <img src="logo-mkc.jpg" alt="logo" />
+        </div>
+        <nav id="nav">
+          <button data-page="overview" class="active">▦ &nbsp; Overview</button
+          ><button data-page="students">♙ &nbsp; Students</button
+          ><button data-page="courses">▤ &nbsp; Courses & enrolments</button
+          ><button data-page="attendance">◷ &nbsp; Attendance</button
+          ><button data-page="payments">◇ &nbsp; Student payments</button
+          ><button data-page="teachers">♧ &nbsp; Teachers</button
+          ><button data-page="payroll">▣ &nbsp; Teacher payroll</button
+          ><button data-page="reports">▥ &nbsp; Reports</button
+          ><a
+            id="editorLink"
+            href="/admin"
+            style="color: #c9c5db; padding: 11px 12px; text-decoration: none"
+            >⚙ &nbsp; Game editor</a
+          >
+        </nav>
+        <div class="bottom">
+          <button id="logout" style="width: 100%; margin-top: 20px">
+            ↪ Log out
+          </button>
+        </div>
+      </aside>
+      <div class="main">
+        <header class="top">
+          <strong id="pageTitle">Overview</strong
+          ><span id="identity" class="muted"></span>
+        </header>
+        <main class="content" id="view"></main>
+      </div>
+    </div>
+    <div id="modal" class="modal hidden">
+      <div class="dialog">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <h2 id="modalTitle">Add</h2>
+          <button id="modalClose">✕</button>
+        </div>
+        <form id="modalForm">
+          <div id="modalFields" class="formgrid"></div>
+          <div class="toolbar" style="justify-content: flex-end">
+            <button type="button" id="cancelModal">Cancel</button
+            ><button class="primary" type="submit">Save</button>
+          </div>
+          <p id="modalError" class="muted"></p>
+        </form>
+      </div>
+    </div>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let token = localStorage.getItem("cq_m"),
+        me = null,
+        page = "overview",
+        cache = {};
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const api = async (url, opts = {}) => {
+        const res = await fetch(url, {
+          ...opts,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token,
+            ...opts.headers,
+          },
+          body: opts.body ? JSON.stringify(opts.body) : undefined,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw Error(data.error || "Request failed");
+        return data;
+      };
+      const money = (n) =>
+        (+n || 0).toLocaleString("fr-MA", { maximumFractionDigits: 2 }) + " DH";
+      const date = (s) => (s ? new Date(s).toLocaleDateString() : "—");
+      const today = () => new Date().toISOString().slice(0, 10);
+      $("loginBtn").onclick = async () => {
+        try {
+          const j = await api("/api/login", {
+            method: "POST",
+            body: {
+              fullName: $("loginName").value,
+              password: $("loginPass").value,
+            },
+          });
+          if (!["admin", "staff", "teacher"].includes(j.role))
+            throw Error("This dashboard is for staff and teachers.");
+          token = j.token;
+          localStorage.setItem("cq_m", token);
+          boot(j);
+        } catch (e) {
+          $("loginError").textContent = e.message;
+        }
+      };
+      $("loginPass").onkeydown = (e) => {
+        if (e.key === "Enter") $("loginBtn").click();
+      };
+      $("logout").onclick = () => {
+        localStorage.removeItem("cq_m");
+        location.reload();
+      };
+      $("modalClose").onclick = $("cancelModal").onclick = () =>
+        $("modal").classList.add("hidden");
+      $("nav").onclick = (e) => {
+        const b = e.target.closest("[data-page]");
+        if (b) show(b.dataset.page);
+      };
+      async function boot(j) {
+        me = j;
+        $("login").classList.add("hidden");
+        $("app").classList.remove("hidden");
+        $("identity").textContent = j.name + " · " + j.role;
+        if (j.role === "teacher") {
+          $("nav")
+            .querySelectorAll("[data-page]")
+            .forEach((b) => {
+              if (!["overview"].includes(b.dataset.page))
+                b.classList.add("hidden");
+            });
+          $("editorLink").style.display = "block";
+          $("pageTitle").textContent = "Teacher workspace";
+          $("view").innerHTML =
+            '<div class="card"><h2>Welcome, ' +
+            esc(j.name) +
+            '</h2><p>Manage your programming levels and learning content in the game editor.</p><a href="/admin"><button class="primary">Open game editor</button></a></div>';
+          return;
+        }
+        await show("overview");
+      }
+      function heading(title, sub = "", button = "") {
+        return `<div class="heading"><div><h1>${title}</h1><div class="muted">${sub}</div></div>${button}</div>`;
+      }
+      function table(headers, rows) {
+        return `<div class="tablewrap"><table><thead><tr>${headers.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows || '<tr><td colspan="12" class="empty">No records found</td></tr>'}</tbody></table></div>`;
+      }
+      function field(name, label, type = "text", opts = {}) {
+        return { name, label, type, ...opts };
+      }
+      function openForm(title, fields, submit) {
+        $("modalTitle").textContent = title;
+        $("modalError").textContent = "";
+        $("modalFields").innerHTML = fields
+          .map((f) => {
+            let control =
+              f.type === "select"
+                ? `<select name="${f.name}" ${f.required ? "required" : ""}>${(f.options || []).map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(f.value ?? "") ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`
+                : f.type === "textarea"
+                  ? `<textarea name="${f.name}" rows="3"></textarea>`
+                  : `<input name="${f.name}" type="${f.type}" ${f.required ? "required" : ""} ${f.step ? 'step="' + f.step + '"' : ""} ${f.min !== undefined ? 'min="' + f.min + '"' : ""} placeholder="${esc(f.placeholder || "")}" ${f.value !== undefined ? 'value="' + esc(f.value) + '"' : ""}>`;
+            return `<label class="${f.wide ? "wide" : ""}">${f.label}${control}</label>`;
+          })
+          .join("");
+        $("modal").classList.remove("hidden");
+        $("modalForm").onsubmit = async (e) => {
+          e.preventDefault();
+          const data = Object.fromEntries(new FormData(e.target));
+          try {
+            await submit(data);
+            $("modal").classList.add("hidden");
+            await show(page);
+          } catch (err) {
+            $("modalError").textContent = err.message;
+          }
+        };
+      }
+      async function show(p) {
+        page = p;
+        $("pageTitle").textContent = {
+          overview: "Overview",
+          students: "Students",
+          courses: "Courses & enrolments",
+          attendance: "Student attendance",
+          payments: "Student payments",
+          teachers: "Teachers",
+          payroll: "Teacher payroll",
+          reports: "Reports",
+        }[p];
+        $("nav")
+          .querySelectorAll("[data-page]")
+          .forEach((b) => b.classList.toggle("active", b.dataset.page === p));
+        try {
+          if (p === "overview") return await overview();
+          if (p === "students") return await students();
+          if (p === "courses") return await courses();
+          if (p === "attendance") return await attendance();
+          if (p === "payments") return await payments();
+          if (p === "teachers") return await teachers();
+          if (p === "payroll") return await payroll();
+          if (p === "reports") return await reports();
+        } catch (e) {
+          $("view").innerHTML = `<div class="notice">${esc(e.message)}</div>`;
+        }
+      }
+      async function overview() {
+        const s = await api("/api/manage/summary");
+        $("view").innerHTML =
+          heading("Overview", "A snapshot of student activity and finances") +
+          `<div class="grid">${[
+            ["Active students", s.students, "Enrolled learner accounts"],
+            ["Active teachers", s.teachers, "Teaching staff"],
+            ["Active enrolments", s.enrollments, "Current subscriptions"],
+            ["Revenue this month", money(s.revenue), "Payments received"],
+            [
+              "Outstanding balance",
+              money(s.outstanding),
+              "Based on recorded enrolments",
+            ],
+            ["Present today", s.presentToday, "Manual / classroom records"],
+            ["Absent today", s.absentToday, "Manual / classroom records"],
+            ["Active courses", s.courses, "Available courses"],
+          ]
+            .map(
+              (x) =>
+                `<div class="card metric"><small>${x[0]}</small><strong>${x[1]}</strong><div class="hint">${x[2]}</div></div>`,
+            )
+            .join(
+              "",
+            )}</div><div class="section card"><h2>Quick actions</h2><div class="toolbar"><button class="primary" onclick="show('students')">Manage students</button><button onclick="show('attendance')">Mark attendance</button><button onclick="show('payments')">Record payment</button><button onclick="show('teachers')">Manage teachers</button></div><p class="muted">Online sessions and classroom attendance are tracked separately to avoid treating a student who is logged in remotely as physically present.</p></div>`;
+      }
+      async function students() {
+        const a = await api("/api/manage/users?role=student");
+        cache.students = a;
+        $("view").innerHTML =
+          heading(
+            "Students",
+            "Profiles, contact information and account status",
+            `<button class="primary" id="addStudent">+ Add student</button>`,
+          ) +
+          `<div class="toolbar"><input id="studentSearch" placeholder="Search students..."><select id="studentStatus"><option value="">All accounts</option><option value="true">Active</option><option value="false">Inactive</option></select></div><div id="studentTable"></div>`;
+        const draw = () => {
+          const q = $("studentSearch").value.toLowerCase(),
+            active = $("studentStatus").value;
+          const list = a.filter(
+            (x) =>
+              (x.fullName + " " + x.email + " " + x.phone)
+                .toLowerCase()
+                .includes(q) &&
+              (!active || String(x.active) === active),
+          );
+          $("studentTable").innerHTML = table(
+            ["Student", "Email", "Phone", "Joined", "Last active", "Account", "Actions"],
+            list
+              .map(
+                (x) =>
+                  `<tr><td><b>${esc(x.fullName)}</b></td><td>${esc(x.email || "—")}</td><td>${esc(x.phone || "—")}</td><td>${date(x.createdAt)}</td><td>${date(x.lastSeen)}</td><td><span class="pill ${x.active ? "good" : "bad"}">${x.active ? "Active" : "Inactive"}</span></td><td><button onclick="editManagedUser('${x._id}')">Edit</button></td></tr>`,
+              )
+              .join(""),
+          );
+        };
+        $("studentSearch").oninput = draw;
+        $("studentStatus").onchange = draw;
+        draw();
+        $("addStudent").onclick = () =>
+          openForm(
+            "Create student",
+            [
+              field("fullName", "Full name", "text", { required: true }),
+              field("email", "Email"),
+              field("phone", "Phone"),
+              field("password", "Temporary password", "password", {
+                required: true,
+                placeholder: "At least 8 characters",
+              }),
+            ],
+            async (d) =>
+              api("/api/manage/users", {
+                method: "POST",
+                body: { ...d, role: "student" },
+              }),
+          );
+      }
+
+      window.editManagedUser = async (id) => {
+        if(me?.role!=="admin") return alert("Only an administrator can edit accounts.");
+        const list=await api("/api/manage/users"); const u=list.find(x=>x._id===id); if(!u)return alert("User not found");
+        openForm("Correct account",[field("fullName","Full name","text",{required:true,value:u.fullName}),field("email","Email","email",{value:u.email||""}),field("phone","Phone","text",{value:u.phone||""}),field("role","Role","select",{options:["student","teacher","staff"].map(v=>({value:v,label:v})),value:u.role}),field("hourlyRate","Hourly rate (DH)","number",{min:0,step:"0.01",value:u.hourlyRate||0}),field("active","Active account","select",{options:[{value:"true",label:"Active"},{value:"false",label:"Inactive"}],value:String(u.active)}),field("password","New password (leave blank to keep current)","password")],async d=>api("/api/manage/users/"+id,{method:"PATCH",body:{...d,active:d.active==="true"}}));
+      };
+      async function courses() {
+        const [c, e, u] = await Promise.all([
+          api("/api/manage/courses"),
+          api("/api/manage/enrollments"),
+          api("/api/manage/users?role=student"),
+        ]);
+        cache = { ...cache, courses: c, enrollments: e, students: u };
+        $("view").innerHTML =
+          heading(
+            "Courses & enrolments",
+            "Create programs and enroll students",
+            `<button class="primary" id="addCourse">+ New course</button> <button id="addEnrollment">+ Enroll student</button>`,
+          ) +
+          `<div class="section"><h2>Courses</h2>${table(["Course", "Fee", "Billing", "Duration", "Status", "Actions"], c.map((x) => `<tr><td><b>${esc(x.title)}</b><div class="muted">${esc(x.description || "")}</div></td><td>${money(x.fee)}</td><td>${esc(x.billing)}</td><td>${x.durationMonths} month(s)</td><td><span class="pill ${x.active ? "good" : "bad"}">${x.active ? "Active" : "Inactive"}</span></td><td>${me?.role === "admin" ? `<button onclick="editCourse('${x._id}')">Edit</button>` : "—"}</td></tr>`).join(""))}</div><div class="section"><h2>Recent enrolments</h2>${table(["Student", "Course", "Billing", "Start", "End", "Fee", "Status"], e.map((x) => `<tr><td>${esc(x.student?.fullName)}</td><td>${esc(x.course?.title)}</td><td>${esc(x.billing)}</td><td>${date(x.startDate)}</td><td>${date(x.endDate)}</td><td>${money(x.agreedFee)}</td><td>${me?.role === "admin" ? `<select onchange="updateEnrollment('${x._id}',this.value)">${["pending", "active", "suspended", "completed", "cancelled"].map((v) => `<option ${v === x.status ? "selected" : ""}>${v}</option>`).join("")}</select> <button onclick="editEnrollment('${x._id}')">Edit</button>` : esc(x.status)}</td></tr>`).join(""))}</div>`;
+        $("addCourse").onclick = () =>
+          openForm(
+            "Create course",
+            [
+              field("title", "Course title", "text", { required: true }),
+              field("description", "Description"),
+              field("fee", "Default fee (DH)", "number", {
+                min: 0,
+                step: "0.01",
+                required: true,
+              }),
+              field("billing", "Billing model", "select", {
+                options: [
+                  { value: "both", label: "Monthly or one-time" },
+                  { value: "monthly", label: "Monthly subscription" },
+                  { value: "course", label: "One-time course" },
+                ],
+              }),
+              field("durationMonths", "Duration in months", "number", {
+                min: 1,
+                value: 1,
+              }),
+            ],
+            (d) => api("/api/manage/courses", { method: "POST", body: d }),
+          );
+        $("addEnrollment").onclick = () => {
+          if (!c.length || !u.length)
+            return alert("Create at least one course and one student first.");
+          openForm(
+            "Enroll student",
+            [
+              field("student", "Student", "select", {
+                required: true,
+                options: u.map((x) => ({ value: x._id, label: x.fullName })),
+              }),
+              field("course", "Course", "select", {
+                required: true,
+                options: c.map((x) => ({
+                  value: x._id,
+                  label: x.title + " · " + money(x.fee),
+                })),
+              }),
+              field("billing", "Billing", "select", {
+                options: [
+                  { value: "course", label: "One-time" },
+                  { value: "monthly", label: "Monthly" },
+                ],
+              }),
+              field("startDate", "Start date", "date", {
+                required: true,
+                value: today(),
+              }),
+              field("agreedFee", "Agreed fee (DH)", "number", {
+                min: 0,
+                step: "0.01",
+                required: true,
+              }),
+            ],
+            (d) => api("/api/manage/enrollments", { method: "POST", body: d }),
+          );
+        };
+      }
+      window.editEnrollment = async (id) => {
+        if(me?.role!=="admin")return alert("Only admins can correct enrolments.");
+        const rows=await api("/api/manage/enrollments"),e=rows.find(v=>v._id===id);if(!e)return;
+        openForm("Correct enrolment",[
+          field("billing","Billing","select",{options:["monthly","course"].map(v=>({value:v,label:v})),value:e.billing}),
+          field("startDate","Start date","date",{required:true,value:e.startDate?new Date(e.startDate).toISOString().slice(0,10):today()}),
+          field("endDate","End date (optional)","date",{value:e.endDate?new Date(e.endDate).toISOString().slice(0,10):""}),
+          field("agreedFee","Agreed fee (DH)","number",{min:0,step:"0.01",value:e.agreedFee}),
+          field("status","Status","select",{options:["pending","active","suspended","completed","cancelled"].map(v=>({value:v,label:v})),value:e.status}),
+          field("notes","Notes","textarea",{value:e.notes||"",wide:true})
+        ],d=>api("/api/manage/enrollments/"+id,{method:"PATCH",body:{...d,agreedFee:Number(d.agreedFee)}}));
+      };
+      window.editCourse = async (id) => {
+        if(me?.role!=="admin")return alert("Only admins can edit courses.");
+        const list=await api("/api/manage/courses"),c=list.find(v=>v._id===id);if(!c)return;
+        openForm("Correct course",[
+          field("title","Title","text",{required:true,value:c.title}),
+          field("description","Description","text",{value:c.description||""}),
+          field("fee","Fee (DH)","number",{min:0,step:"0.01",value:c.fee}),
+          field("billing","Billing","select",{options:["monthly","course","both"].map(v=>({value:v,label:v}))}),
+          field("durationMonths","Duration (months)","number",{min:1,value:c.durationMonths}),
+          field("active","Active","select",{options:[{value:"true",label:"Active"},{value:"false",label:"Inactive"}]})
+        ],d=>api("/api/manage/courses/"+id,{method:"PATCH",body:{...d,fee:Number(d.fee),durationMonths:Number(d.durationMonths),active:d.active==="true"}}));
+      };
+      window.updateEnrollment = async (id, status) => {
+        try {
+          await api("/api/manage/enrollments/" + id, {
+            method: "PATCH",
+            body: { status },
+          });
+        } catch (e) {
+          alert(e.message);
+          show("courses");
+        }
+      };
+      async function attendance() {
+        const [u, c] = await Promise.all([
+          api("/api/manage/users?role=student"),
+          api("/api/manage/courses"),
+        ]);
+        $("view").innerHTML = heading(
+          "Student attendance",
+          "Explicit attendance records, correction tools and historical reports. Not marked is never counted as present or absent."
+        ) + `
+          <div class="card">
+            <div class="toolbar">
+              <label>Date <input type="date" id="attDate" value="${today()}"></label>
+              <label>Course <select id="attCourse"><option value="">All active students</option>${c.map(x=>`<option value="${x._id}">${esc(x.title)}</option>`).join("")}</select></label>
+              <button class="primary" id="loadAtt">Load roster</button>
+            </div>
+            <div class="notice">Choose a status for each student. Students left as “Not marked” will have no attendance record. Mark “Absent” explicitly when absence is confirmed. Online login sessions are shown separately and do not prove classroom presence.</div>
+            <div id="attStats" class="grid"></div>
+            <div id="roster"></div>
+            <div class="toolbar"><button class="primary" id="saveAtt">Save attendance</button><span class="muted" id="attMessage"></span></div>
+          </div>
+          <div class="section card"><h2>Attendance history</h2>
+            <div class="toolbar">
+              <label>From <input type="date" id="histFrom" value="${new Date(Date.now()-30*86400000).toISOString().slice(0,10)}"></label>
+              <label>To <input type="date" id="histTo" value="${today()}"></label>
+              <label>Student <select id="histStudent"><option value="">All students</option>${u.map(x=>`<option value="${x._id}">${esc(x.fullName)}</option>`).join("")}</select></label>
+              <label>Course <select id="histCourse"><option value="">All courses</option>${c.map(x=>`<option value="${x._id}">${esc(x.title)}</option>`).join("")}</select></label>
+              <button id="loadHistory">View history</button>
+            </div><div id="historyResults"></div>
+          </div>
+          <div class="section card"><h2>Online activity sessions (separate from attendance)</h2><div id="onlineSessions"></div></div>`;
+
+        const statusOptions = ["not_marked", "present", "absent", "late", "excused"];
+        const statusLabel = v => ({not_marked:"Not marked",present:"Present",absent:"Absent",late:"Late",excused:"Excused"}[v]||v);
+        let roster = [];
+        const loadRoster = async () => {
+          const datev=$("attDate").value, course=$("attCourse").value;
+          if(!datev) throw Error("Choose an attendance date.");
+          roster=await api(`/api/manage/attendance/roster?date=${encodeURIComponent(datev)}&course=${encodeURIComponent(course)}`);
+          drawRoster();
+          const sessions=await api(`/api/manage/sessions?date=${encodeURIComponent(datev)}`);
+          $("onlineSessions").innerHTML=table(["Student","Login","Last heartbeat","Duration","Status"],sessions.map(x=>`<tr><td>${esc(x.user?.fullName||"Unknown")}</td><td>${x.startedAt?new Date(x.startedAt).toLocaleTimeString():"—"}</td><td>${x.lastHeartbeat?new Date(x.lastHeartbeat).toLocaleTimeString():"—"}</td><td>${x.durationMinutes||0} min</td><td>${esc(x.status)}</td></tr>`).join(""));
+        };
+        const drawRoster=()=>{
+          const counts={present:0,absent:0,late:0,excused:0,not_marked:0};
+          roster.forEach(x=>counts[x.status]=(counts[x.status]||0)+1);
+          $("attStats").innerHTML=Object.entries(counts).map(([k,v])=>`<div class="card metric"><small>${statusLabel(k)}</small><strong>${v}</strong></div>`).join("");
+          $("roster").innerHTML=table(["Student","Status","Note","Record"],roster.map(x=>`<tr>
+            <td><b>${esc(x.student.fullName)}</b></td>
+            <td><select data-att-status="${x.student._id}">${statusOptions.map(v=>`<option value="${v}" ${x.status===v?"selected":""}>${statusLabel(v)}</option>`).join("")}</select></td>
+            <td><input data-att-note="${x.student._id}" value="${esc(x.note||"")}" placeholder="Optional note"></td>
+            <td>${x.attendanceId?`<span class="pill good">Saved</span>`:`<span class="pill warn">Not saved</span>`}</td></tr>`).join(""));
+        };
+        $("loadAtt").onclick=async()=>{try{await loadRoster();$("attMessage").textContent="Roster loaded.";}catch(e){alert(e.message);}};
+        $("saveAtt").onclick=async()=>{
+          try{
+            const records=roster.map(x=>({student:x.student._id,status:$("roster").querySelector(`[data-att-status="${x.student._id}"]`).value,note:$("roster").querySelector(`[data-att-note="${x.student._id}"]`).value}));
+            const result=await api("/api/manage/attendance/bulk",{method:"POST",body:{date:$("attDate").value,course:$("attCourse").value||null,records}});
+            $("attMessage").textContent=`Saved ${result.count} records; cleared ${result.cleared} unmarked records.`;
+            await loadRoster();
+          }catch(e){alert(e.message);}
+        };
+        $("loadHistory").onclick=async()=>{
+          try{
+            const params=new URLSearchParams({from:$("histFrom").value,to:$("histTo").value});
+            if($("histStudent").value)params.set("student",$("histStudent").value);
+            if($("histCourse").value)params.set("course",$("histCourse").value);
+            const rows=await api("/api/manage/attendance/history?"+params.toString());
+            $("historyResults").innerHTML=table(["Date","Student","Course","Status","Note","Marked by","Admin action"],rows.map(x=>`<tr>
+              <td>${esc(x.date)}</td><td>${esc(x.student?.fullName||"Unknown")}</td><td>${esc(x.course?.title||"General")}</td>
+              <td><span class="pill ${x.status==="present"?"good":x.status==="absent"?"bad":"warn"}">${esc(statusLabel(x.status))}</span></td>
+              <td>${esc(x.note||"—")}</td><td>${esc(x.markedBy?.fullName||"—")}</td>
+              <td>${me?.role==="admin"?`<button onclick="editAttendance('${x._id}','${x.status}')">Correct</button> <button class="danger" onclick="deleteAttendance('${x._id}')">Delete</button>`:"—"}</td></tr>`).join(""));
+          }catch(e){alert(e.message);}
+        };
+        await loadRoster();
+        await $("loadHistory").click();
+      }
+      window.editAttendance=async(id,status)=>{
+        const next=prompt("Correct status: present, absent, late, excused",status);if(next===null)return;
+        if(!["present","absent","late","excused"].includes(next)){alert("Invalid status");return;}
+        const correctedNote=prompt("Attendance note","");if(correctedNote===null)return;
+        try{await api("/api/manage/attendance/"+id,{method:"PATCH",body:{status:next,note:correctedNote}});await show("attendance");}catch(e){alert(e.message);}
+      };
+      window.deleteAttendance=async(id)=>{
+        if(!confirm("Delete this attendance record? This action is logged and cannot be undone."))return;
+        try{await api("/api/manage/attendance/"+id,{method:"DELETE"});await show("attendance");}catch(e){alert(e.message);}
+      };
+      async function payments() {
+        const [p, u, e] = await Promise.all([
+          api("/api/manage/payments"),
+          api("/api/manage/users?role=student"),
+          api("/api/manage/enrollments"),
+        ]);
+        $("view").innerHTML =
+          heading(
+            "Student payments",
+            "Record transactions, partial payments and installments",
+            `<button class="primary" id="addPayment">+ Record payment</button>`,
+          ) +
+          table(
+            ["Date", "Student", "Enrollment", "Amount", "Method", "Reference", "Actions"],
+            p
+              .map(
+                (x) =>
+                  `<tr><td>${date(x.date)}</td><td>${esc(x.student?.fullName)}</td><td>${esc(x.enrollment?.course?.title || "—")}</td><td><b>${money(x.amount)}</b></td><td>${esc(x.method)}</td><td>${esc(x.reference || "—")}</td><td>${me?.role === "admin" ? `<button onclick="correctPayment('${x._id}',${x.amount})">Edit</button> <button class="danger" onclick="removePayment('${x._id}')">Delete</button>` : "—"}</td></tr>`,
+              )
+              .join(""),
+          );
+        $("addPayment").onclick = () =>
+          openForm(
+            "Record student payment",
+            [
+              field("student", "Student", "select", {
+                required: true,
+                options: u.map((x) => ({ value: x._id, label: x.fullName })),
+              }),
+              field("enrollment", "Enrollment (optional)", "select", {
+                options: [
+                  { value: "", label: "No linked enrollment" },
+                  ...e.map((x) => ({
+                    value: x._id,
+                    label:
+                      (x.student?.fullName || "Student") +
+                      " · " +
+                      (x.course?.title || "Course"),
+                  })),
+                ],
+              }),
+              field("amount", "Amount (DH)", "number", {
+                required: true,
+                min: 0.01,
+                step: "0.01",
+              }),
+              field("date", "Payment date", "date", { value: today() }),
+              field("method", "Method", "select", {
+                options: ["cash", "bank_transfer", "card", "other"].map(
+                  (v) => ({ value: v, label: v.replace("_", " ") }),
+                ),
+              }),
+              field("reference", "Receipt / reference"),
+              field("note", "Note", "textarea", { wide: true }),
+            ],
+            (d) => api("/api/manage/payments", { method: "POST", body: d }),
+          );
+      }
+      window.correctPayment=async(id,amount)=>{if(me?.role!=="admin")return;const v=prompt("Correct payment amount (DH)",amount);if(v===null)return;const n=Number(v);if(!Number.isFinite(n)||n<=0)return alert("Enter a positive amount.");try{await api("/api/manage/payments/"+id,{method:"PATCH",body:{amount:n}});await show("payments");}catch(e){alert(e.message);}};
+      window.removePayment=async(id)=>{if(me?.role!=="admin"||!confirm("Delete this payment? This action is audited."))return;try{await api("/api/manage/payments/"+id,{method:"DELETE"});await show("payments");}catch(e){alert(e.message);}};
+      async function teachers() {
+        const t = await api("/api/manage/users?role=teacher");
+        $("view").innerHTML =
+          heading(
+            "Teachers",
+            "Accounts, hourly rates and teaching staff",
+            `<button class="primary" id="addTeacher">+ Add teacher</button>`,
+          ) +
+          table(
+            [
+              "Teacher",
+              "Email",
+              "Phone",
+              "Hourly rate",
+              "Status",
+              "Game editor",
+              "Actions",
+            ],
+            t
+              .map(
+                (x) =>
+                  `<tr><td><b>${esc(x.fullName)}</b></td><td>${esc(x.email || "—")}</td><td>${esc(x.phone || "—")}</td><td>${money(x.hourlyRate)}/h</td><td><span class="pill ${x.active ? "good" : "bad"}">${x.active ? "Active" : "Inactive"}</span></td><td><a href="/admin">Open editor ↗</a></td><td>${me?.role === "admin" ? `<button onclick="editManagedUser('${x._id}')">Edit</button>` : "—"}</td></tr>`,
+              )
+              .join(""),
+          );
+        $("addTeacher").onclick = () =>
+          openForm(
+            "Create teacher account",
+            [
+              field("fullName", "Full name", "text", { required: true }),
+              field("email", "Email"),
+              field("phone", "Phone"),
+              field("hourlyRate", "Hourly rate (DH)", "number", {
+                min: 0,
+                step: "0.01",
+              }),
+              field("password", "Temporary password", "password", {
+                required: true,
+              }),
+            ],
+            (d) =>
+              api("/api/manage/users", {
+                method: "POST",
+                body: { ...d, role: "teacher" },
+              }),
+          );
+      }
+      async function payroll() {
+        const [t, a, p] = await Promise.all([
+          api("/api/manage/users?role=teacher"),
+          api("/api/manage/teacher-attendance"),
+          api("/api/manage/teacher-payments"),
+        ]);
+        $("view").innerHTML =
+          heading(
+            "Teacher payroll",
+            "Track teaching hours, absences and salary payments",
+            `<button class="primary" id="markTeacher">+ Record hours / absence</button> <button id="payTeacher">+ Record salary payment</button>`,
+          ) +
+          `<div class="section"><h2>Working time & attendance</h2>${table(["Date", "Teacher", "Status", "Hours", "Actions"], a.map((x) => `<tr><td>${esc(x.date)}</td><td>${esc(x.teacher?.fullName)}</td><td><span class="pill ${x.status === "present" ? "good" : x.status === "absent" ? "bad" : "warn"}">${esc(x.status)}</span></td><td>${x.hours || 0} h</td><td>${me?.role === "admin" ? `<button onclick="correctTeacherAttendance('${x._id}','${x.status}',${x.hours||0})">Edit</button>` : "—"}</td></tr>`).join(""))}</div><div class="section"><h2>Salary payments</h2>${table(["Date", "Teacher", "Period", "Hours", "Amount", "Method", "Actions"], p.map((x) => `<tr><td>${date(x.date)}</td><td>${esc(x.teacher?.fullName)}</td><td>${esc(x.period || "—")}</td><td>${x.hours || 0}</td><td>${money(x.amount)}</td><td>${esc(x.method)}</td><td>${me?.role === "admin" ? `<button onclick="correctTeacherPayment('${x._id}',${x.amount},${x.hours||0})">Edit</button> <button class="danger" onclick="deleteTeacherPayment('${x._id}')">Delete</button>` : "—"}</td></tr>`).join(""))}</div><div class="notice">Gross teaching compensation is calculated as recorded teaching hours × hourly rate. Payroll payments are recorded separately; they do not automatically create salary liabilities.</div>`;
+        $("markTeacher").onclick = () =>
+          openForm(
+            "Teacher attendance / hours",
+            [
+              field("teacher", "Teacher", "select", {
+                required: true,
+                options: t.map((x) => ({
+                  value: x._id,
+                  label: x.fullName + " · " + money(x.hourlyRate) + "/h",
+                })),
+              }),
+              field("date", "Date", "date", { required: true, value: today() }),
+              field("status", "Status", "select", {
+                options: ["present", "absent", "late", "excused"].map((v) => ({
+                  value: v,
+                  label: v,
+                })),
+              }),
+              field("hours", "Hours worked", "number", {
+                min: 0,
+                step: ".25",
+                value: 0,
+              }),
+              field("note", "Note", "textarea", { wide: true }),
+            ],
+            (d) =>
+              api("/api/manage/teacher-attendance", {
+                method: "POST",
+                body: d,
+              }),
+          );
+        $("payTeacher").onclick = () =>
+          openForm(
+            "Record teacher payment",
+            [
+              field("teacher", "Teacher", "select", {
+                required: true,
+                options: t.map((x) => ({ value: x._id, label: x.fullName })),
+              }),
+              field("period", "Payroll period", "text", {
+                placeholder: "2026-12",
+              }),
+              field("hours", "Hours covered", "number", {
+                min: 0,
+                step: ".25",
+              }),
+              field("amount", "Amount (DH)", "number", {
+                required: true,
+                min: 0.01,
+                step: ".01",
+              }),
+              field("date", "Payment date", "date", { value: today() }),
+              field("method", "Method", "select", {
+                options: ["cash", "bank_transfer", "other"].map((v) => ({
+                  value: v,
+                  label: v,
+                })),
+              }),
+              field("note", "Note", "textarea", { wide: true }),
+            ],
+            (d) =>
+              api("/api/manage/teacher-payments", { method: "POST", body: d }),
+          );
+      }
+      window.correctTeacherAttendance=async(id,status,hours)=>{if(me?.role!=="admin")return;const st=prompt("Status: present, absent, late, excused",status);if(st===null)return;if(!["present","absent","late","excused"].includes(st))return alert("Invalid status");const h=prompt("Hours worked",hours);if(h===null)return;const n=Number(h);if(!Number.isFinite(n)||n<0)return alert("Invalid hours");try{await api("/api/manage/teacher-attendance/"+id,{method:"PATCH",body:{status:st,hours:n}});await show("payroll");}catch(e){alert(e.message);}};
+      window.correctTeacherPayment=async(id,amount,hours)=>{if(me?.role!=="admin")return;const a=prompt("Payment amount (DH)",amount);if(a===null)return;const n=Number(a);if(!Number.isFinite(n)||n<=0)return alert("Invalid amount");const h=prompt("Hours covered",hours);if(h===null)return;const hn=Number(h);if(!Number.isFinite(hn)||hn<0)return alert("Invalid hours");try{await api("/api/manage/teacher-payments/"+id,{method:"PATCH",body:{amount:n,hours:hn}});await show("payroll");}catch(e){alert(e.message);}};
+      window.deleteTeacherPayment=async(id)=>{if(me?.role!=="admin"||!confirm("Delete this teacher payment? The action will be audited."))return;try{await api("/api/manage/teacher-payments/"+id,{method:"DELETE"});await show("payroll");}catch(e){alert(e.message);}};
+      //   async function reports() {
+      //     const r = await api("/api/manage/reports");
+      //     $("view").innerHTML =
+      //       heading("Reports", "High-level operational indicators") +
+      //       `<div class="grid">${[
+      //         ["Student accounts", r.students],
+      //         ["Teachers", r.teachers],
+      //         ["Active enrolments", r.enrollments],
+      //         ["Payments recorded", r.payments.count],
+      //         ["Total payments received", money(r.payments.total)],
+      //       ]
+      //         .map(
+      //           (x) =>
+      //             `<div class="card metric"><small>${x[0]}</small><strong>${x[1]}</strong></div>`,
+      //         )
+      //         .join(
+      //           "",
+      //         )}</div><div class="section card"><h2>Teacher hours by person</h2>${table(["Teacher ID", "Hours", "Absences"], r.teacherHours.map((x) => `<tr><td>${esc(x._id)}</td><td>${x.hours}</td><td>${x.absences}</td></tr>`).join(""))}</div>`;
+      //   }
+
+      async function reports() {
+        const r = await api("/api/manage/reports");
+
+        $("view").innerHTML =
+          heading("Reports", "High-level operational indicators") +
+          `<div class="grid">${[
+            ["Student accounts", r.students],
+            ["Teachers", r.teachers],
+            ["Active enrolments", r.enrollments],
+            ["Payments recorded", r.payments.count],
+            ["Total payments received", money(r.payments.total)],
+          ]
+            .map(
+              (x) =>
+                `<div class="card metric">
+            <small>${x[0]}</small>
+            <strong>${x[1]}</strong>
+          </div>`,
+            )
+            .join("")}</div>
+
+    <div class="section card">
+      <h2>Teacher hours by person</h2>
+      ${table(
+        ["Teacher", "Hours", "Absences"],
+        r.teacherHours
+          .map(
+            (x) => `
+            <tr>
+              <td>
+                <b>${esc(x.teacher?.fullName || "Unknown teacher")}</b>
+              </td>
+              <td>${x.hours}</td>
+              <td>
+                <span class="pill ${x.absences > 0 ? "bad" : "good"}">
+                  ${x.absences}
+                </span>
+              </td>
+            </tr>
+          `,
+          )
+          .join(""),
+      )}
+    </div>`;
+      }
+
+      if (token)
+        api("/api/me")
+          .then((j) => boot(j))
+          .catch(() => {
+            localStorage.removeItem("cq_m");
+            token = null;
+          });
+    </script>
+  </body>
+</html>

@@ -4,7 +4,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>MKC · Management</title>
-
     <link rel="shortcut icon" href="logo-mkc.jpg" type="image/x-icon" />
     <style>
       :root {
@@ -53,9 +52,16 @@
       button.danger {
         color: var(--red);
       }
+      button.sm {
+        padding: 4px 9px;
+        font-size: 12px;
+      }
       button:disabled {
         opacity: 0.5;
         cursor: not-allowed;
+      }
+      a {
+        color: var(--accent);
       }
       .layout {
         display: grid;
@@ -68,11 +74,8 @@
         padding: 22px 14px;
       }
       .brand {
-        font-size: 19px;
-        font-weight: 800;
         padding: 0 10px 22px;
       }
-
       .brand img {
         width: 50px;
         border-radius: 100%;
@@ -81,12 +84,15 @@
         display: grid;
         gap: 5px;
       }
-      .side nav button {
+      .side nav button,
+      .side nav a {
         background: transparent;
         border: 0;
         color: #c9c5db;
         text-align: left;
         padding: 11px 12px;
+        text-decoration: none;
+        border-radius: 9px;
       }
       .side nav button.active,
       .side nav button:hover {
@@ -173,7 +179,7 @@
       th,
       td {
         text-align: left;
-        padding: 12px 14px;
+        padding: 11px 14px;
         border-bottom: 1px solid var(--line);
       }
       th {
@@ -209,10 +215,20 @@
         gap: 8px;
         flex-wrap: wrap;
         margin: 12px 0;
+        align-items: flex-end;
+      }
+      .toolbar label {
+        display: grid;
+        gap: 3px;
+        font-size: 12px;
+        color: var(--muted);
       }
       .toolbar input,
       .toolbar select {
         min-width: 140px;
+      }
+      .tabs button {
+        border-radius: 20px;
       }
       .formgrid {
         display: grid;
@@ -292,7 +308,8 @@
           display: flex;
           overflow: auto;
         }
-        .side nav button {
+        .side nav button,
+        .side nav a {
           white-space: nowrap;
         }
         .side .bottom {
@@ -304,9 +321,6 @@
         }
         .content {
           padding: 14px;
-        }
-        .grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         .formgrid {
           grid-template-columns: 1fr;
@@ -329,12 +343,14 @@
         id="loginName"
         placeholder="Username"
         style="width: 100%; margin: 5px 0"
-      /><input
+      />
+      <input
         id="loginPass"
         type="password"
         placeholder="Password"
         style="width: 100%; margin: 5px 0"
-      /><button
+      />
+      <button
         class="primary"
         id="loginBtn"
         style="width: 100%; margin-top: 8px"
@@ -343,26 +359,20 @@
       </button>
       <p id="loginError" class="muted"></p>
     </div>
+
     <div id="app" class="layout hidden">
       <aside class="side">
-        <div class="brand">
-          <img src="logo-mkc.jpg" alt="logo" />
-        </div>
+        <div class="brand"><img src="logo-mkc.jpg" alt="logo" /></div>
         <nav id="nav">
-          <button data-page="overview" class="active">▦ &nbsp; Overview</button
-          ><button data-page="students">♙ &nbsp; Students</button
-          ><button data-page="courses">▤ &nbsp; Courses & enrolments</button
-          ><button data-page="attendance">◷ &nbsp; Attendance</button
-          ><button data-page="payments">◇ &nbsp; Student payments</button
-          ><button data-page="teachers">♧ &nbsp; Teachers</button
-          ><button data-page="payroll">▣ &nbsp; Teacher payroll</button
-          ><button data-page="reports">▥ &nbsp; Reports</button
-          ><a
-            id="editorLink"
-            href="/admin"
-            style="color: #c9c5db; padding: 11px 12px; text-decoration: none"
-            >⚙ &nbsp; Game editor</a
-          >
+          <button data-page="overview" class="active">▦ &nbsp; Overview</button>
+          <button data-page="students">♙ &nbsp; Students</button>
+          <button data-page="courses">▤ &nbsp; Courses &amp; enrolments</button>
+          <button data-page="attendance">◷ &nbsp; Attendance</button>
+          <button data-page="payments">◇ &nbsp; Student payments</button>
+          <button data-page="teachers">♧ &nbsp; Teachers</button>
+          <button data-page="payroll">▣ &nbsp; Teacher payroll</button>
+          <button data-page="reports">▥ &nbsp; Reports</button>
+          <a id="editorLink" href="/admin">⚙ &nbsp; Game editor</a>
         </nav>
         <div class="bottom">
           <button id="logout" style="width: 100%; margin-top: 20px">
@@ -378,6 +388,7 @@
         <main class="content" id="view"></main>
       </div>
     </div>
+
     <div id="modal" class="modal hidden">
       <div class="dialog">
         <div
@@ -393,19 +404,23 @@
         <form id="modalForm">
           <div id="modalFields" class="formgrid"></div>
           <div class="toolbar" style="justify-content: flex-end">
-            <button type="button" id="cancelModal">Cancel</button
-            ><button class="primary" type="submit">Save</button>
+            <button type="button" id="cancelModal">Cancel</button>
+            <button class="primary" type="submit">Save</button>
           </div>
           <p id="modalError" class="muted"></p>
         </form>
       </div>
     </div>
+
     <script>
+      /* ============ core ============ */
       const $ = (id) => document.getElementById(id);
       let token = localStorage.getItem("cq_m"),
         me = null,
         page = "overview",
-        cache = {};
+        attTab = "mark";
+      const R = {}; // record cache used by Edit buttons
+      const keep = (l) => (l.forEach((x) => (R[x._id] = x)), l);
       const esc = (s) =>
         String(s ?? "").replace(
           /[&<>"']/g,
@@ -429,13 +444,113 @@
           body: opts.body ? JSON.stringify(opts.body) : undefined,
         });
         const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          localStorage.removeItem("cq_m");
+          location.reload();
+        }
         if (!res.ok) throw Error(data.error || "Request failed");
         return data;
       };
       const money = (n) =>
         (+n || 0).toLocaleString("fr-MA", { maximumFractionDigits: 2 }) + " DH";
       const date = (s) => (s ? new Date(s).toLocaleDateString() : "—");
-      const today = () => new Date().toISOString().slice(0, 10);
+      const dayKey = (d) =>
+        new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 10);
+      const today = () => dayKey(new Date());
+      const range30 = () => dayKey(new Date(Date.now() - 30 * 864e5));
+      const STAT = ["present", "absent", "late", "excused"];
+      const pillCls = (s) =>
+        s === "present" ? "good" : s === "absent" ? "bad" : "warn";
+      const tel = (n) => (n ? `<a href="tel:${esc(n)}">${esc(n)}</a>` : "—");
+      const editBtn = (fn, id) =>
+        `<button class="sm" onclick="${fn}('${id}')">Edit</button>`;
+      const heading = (t, sub = "", btn = "") =>
+        `<div class="heading"><div><h1>${t}</h1><div class="muted">${sub}</div></div><div>${btn}</div></div>`;
+      const table = (h, rows) =>
+        `<div class="tablewrap"><table><thead><tr>${h.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows || '<tr><td colspan="12" class="empty">No records found</td></tr>'}</tbody></table></div>`;
+      const field = (name, label, type = "text", o = {}) => ({
+        name,
+        label,
+        type,
+        ...o,
+      });
+      const yesNo = (n, l) =>
+        field(n, l, "select", {
+          options: [
+            { value: "true", label: "Yes" },
+            { value: "false", label: "No" },
+          ],
+        });
+      const optsOf = (a) =>
+        a.map((v) => ({ value: v, label: v.replace("_", " ") }));
+      const toast = (m) => alert(m);
+
+      /* ============ modal ============ */
+      function openForm(title, fields, submit, del) {
+        $("modalTitle").textContent = title;
+        $("modalError").textContent = "";
+        $("modalFields").innerHTML = fields
+          .map((f) => {
+            const v = f.value ?? "";
+            const c =
+              f.type === "select"
+                ? `<select name="${f.name}" ${f.required ? "required" : ""}>${(f.options || []).map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`
+                : f.type === "textarea"
+                  ? `<textarea name="${f.name}" rows="3">${esc(v)}</textarea>`
+                  : `<input name="${f.name}" type="${f.type}" ${f.required ? "required" : ""} ${f.step ? `step="${f.step}"` : ""} ${f.min !== undefined ? `min="${f.min}"` : ""} placeholder="${esc(f.placeholder || "")}" value="${esc(v)}">`;
+            return `<label class="${f.wide ? "wide" : ""}">${f.label}${c}</label>`;
+          })
+          .join("");
+        $("modalDelete")?.remove();
+        if (del) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.id = "modalDelete";
+          b.className = "danger";
+          b.textContent = "Delete";
+          b.style.marginRight = "auto";
+          b.onclick = async () => {
+            if (!confirm("Delete this record permanently?")) return;
+            try {
+              await del();
+              $("modal").classList.add("hidden");
+              await show(page);
+            } catch (e) {
+              $("modalError").textContent = e.message;
+            }
+          };
+          $("modalForm").querySelector(".toolbar").prepend(b);
+        }
+        $("modal").classList.remove("hidden");
+        $("modalForm").onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            await submit(Object.fromEntries(new FormData(e.target)));
+            $("modal").classList.add("hidden");
+            await show(page);
+          } catch (err) {
+            $("modalError").textContent = err.message;
+          }
+        };
+      }
+      // PATCH form prefilled from a cached record; admins also get Delete
+      const edit = (title, url, fields, rec, canDelete = true) =>
+        openForm(
+          title,
+          fields.map((f) => {
+            let v = rec[f.name];
+            if (f.type === "date" && v) v = String(v).slice(0, 10);
+            return { ...f, value: v ?? f.value };
+          }),
+          (d) => api(url, { method: "PATCH", body: d }),
+          canDelete && me.role === "admin"
+            ? () => api(url, { method: "DELETE" })
+            : null,
+        );
+
+      /* ============ auth + nav ============ */
       $("loginBtn").onclick = async () => {
         try {
           const j = await api("/api/login", {
@@ -467,6 +582,7 @@
         const b = e.target.closest("[data-page]");
         if (b) show(b.dataset.page);
       };
+
       async function boot(j) {
         me = j;
         $("login").classList.add("hidden");
@@ -475,84 +591,40 @@
         if (j.role === "teacher") {
           $("nav")
             .querySelectorAll("[data-page]")
-            .forEach((b) => {
-              if (!["overview"].includes(b.dataset.page))
-                b.classList.add("hidden");
-            });
-          $("editorLink").style.display = "block";
+            .forEach((b) => b.classList.add("hidden"));
           $("pageTitle").textContent = "Teacher workspace";
           $("view").innerHTML =
-            '<div class="card"><h2>Welcome, ' +
-            esc(j.name) +
-            '</h2><p>Manage your programming levels and learning content in the game editor.</p><a href="/admin"><button class="primary">Open game editor</button></a></div>';
+            `<div class="card"><h2>Welcome, ${esc(j.name)}</h2><p>Manage your programming levels and learning content in the game editor.</p><a href="/admin"><button class="primary">Open game editor</button></a></div>`;
           return;
         }
+        if (j.role !== "admin") $("editorLink").classList.add("hidden");
         await show("overview");
       }
-      function heading(title, sub = "", button = "") {
-        return `<div class="heading"><div><h1>${title}</h1><div class="muted">${sub}</div></div>${button}</div>`;
-      }
-      function table(headers, rows) {
-        return `<div class="tablewrap"><table><thead><tr>${headers.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows || '<tr><td colspan="12" class="empty">No records found</td></tr>'}</tbody></table></div>`;
-      }
-      function field(name, label, type = "text", opts = {}) {
-        return { name, label, type, ...opts };
-      }
-      function openForm(title, fields, submit) {
-        $("modalTitle").textContent = title;
-        $("modalError").textContent = "";
-        $("modalFields").innerHTML = fields
-          .map((f) => {
-            let control =
-              f.type === "select"
-                ? `<select name="${f.name}" ${f.required ? "required" : ""}>${(f.options || []).map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("")}</select>`
-                : f.type === "textarea"
-                  ? `<textarea name="${f.name}" rows="3"></textarea>`
-                  : `<input name="${f.name}" type="${f.type}" ${f.required ? "required" : ""} ${f.step ? 'step="' + f.step + '"' : ""} ${f.min !== undefined ? 'min="' + f.min + '"' : ""} placeholder="${esc(f.placeholder || "")}" ${f.value !== undefined ? 'value="' + esc(f.value) + '"' : ""}>`;
-            return `<label class="${f.wide ? "wide" : ""}">${f.label}${control}</label>`;
-          })
-          .join("");
-        $("modal").classList.remove("hidden");
-        $("modalForm").onsubmit = async (e) => {
-          e.preventDefault();
-          const data = Object.fromEntries(new FormData(e.target));
-          try {
-            await submit(data);
-            $("modal").classList.add("hidden");
-            await show(page);
-          } catch (err) {
-            $("modalError").textContent = err.message;
-          }
-        };
-      }
+
+      const PAGES = {
+        overview: ["Overview", () => overview()],
+        students: ["Students", () => students()],
+        courses: ["Courses & enrolments", () => courses()],
+        attendance: ["Attendance", () => attendance()],
+        payments: ["Student payments", () => payments()],
+        teachers: ["Teachers", () => teachers()],
+        payroll: ["Teacher payroll", () => payroll()],
+        reports: ["Reports", () => reports()],
+      };
       async function show(p) {
         page = p;
-        $("pageTitle").textContent = {
-          overview: "Overview",
-          students: "Students",
-          courses: "Courses & enrolments",
-          attendance: "Student attendance",
-          payments: "Student payments",
-          teachers: "Teachers",
-          payroll: "Teacher payroll",
-          reports: "Reports",
-        }[p];
+        $("pageTitle").textContent = PAGES[p][0];
         $("nav")
           .querySelectorAll("[data-page]")
           .forEach((b) => b.classList.toggle("active", b.dataset.page === p));
         try {
-          if (p === "overview") return await overview();
-          if (p === "students") return await students();
-          if (p === "courses") return await courses();
-          if (p === "attendance") return await attendance();
-          if (p === "payments") return await payments();
-          if (p === "teachers") return await teachers();
-          if (p === "payroll") return await payroll();
-          if (p === "reports") return await reports();
+          await PAGES[p][1]();
         } catch (e) {
           $("view").innerHTML = `<div class="notice">${esc(e.message)}</div>`;
         }
       }
+
+      /* ============ overview ============ */
       async function overview() {
         const s = await api("/api/manage/summary");
         $("view").innerHTML =
@@ -567,44 +639,63 @@
               money(s.outstanding),
               "Based on recorded enrolments",
             ],
-            ["Present today", s.presentToday, "Manual / classroom records"],
-            ["Absent today", s.absentToday, "Manual / classroom records"],
+            ["Present today", s.presentToday, "Classroom records"],
+            ["Absent today", s.absentToday, "Classroom records"],
             ["Active courses", s.courses, "Available courses"],
           ]
             .map(
               (x) =>
                 `<div class="card metric"><small>${x[0]}</small><strong>${x[1]}</strong><div class="hint">${x[2]}</div></div>`,
             )
-            .join(
-              "",
-            )}</div><div class="section card"><h2>Quick actions</h2><div class="toolbar"><button class="primary" onclick="show('students')">Manage students</button><button onclick="show('attendance')">Mark attendance</button><button onclick="show('payments')">Record payment</button><button onclick="show('teachers')">Manage teachers</button></div><p class="muted">Online sessions and classroom attendance are tracked separately to avoid treating a student who is logged in remotely as physically present.</p></div>`;
+            .join("")}</div>
+    <div class="section card"><h2>Quick actions</h2><div class="toolbar"><button class="primary" onclick="show('students')">Manage students</button><button onclick="attTab='mark';show('attendance')">Mark attendance</button><button onclick="attTab='followup';show('attendance')">Absence follow-up</button><button onclick="show('payments')">Record payment</button></div>
+    <p class="muted">Online sessions and classroom attendance are tracked separately so a remote login is never treated as physical presence.</p></div>`;
       }
+
+      /* ============ students ============ */
       async function students() {
-        const a = await api("/api/manage/users?role=student");
-        cache.students = a;
+        const a = keep(await api("/api/manage/users?role=student"));
         $("view").innerHTML =
           heading(
             "Students",
-            "Profiles, contact information and account status",
+            "Profiles, parent contacts and account status",
             `<button class="primary" id="addStudent">+ Add student</button>`,
           ) +
           `<div class="toolbar"><input id="studentSearch" placeholder="Search students..."><select id="studentStatus"><option value="">All accounts</option><option value="true">Active</option><option value="false">Inactive</option></select></div><div id="studentTable"></div>`;
         const draw = () => {
           const q = $("studentSearch").value.toLowerCase(),
-            active = $("studentStatus").value;
-          const list = a.filter(
-            (x) =>
-              (x.fullName + " " + x.email + " " + x.phone)
-                .toLowerCase()
-                .includes(q) &&
-              (!active || String(x.active) === active),
-          );
+            act = $("studentStatus").value;
           $("studentTable").innerHTML = table(
-            ["Student", "Email", "Phone", "Joined", "Last active", "Account"],
-            list
+            [
+              "Student",
+              "Phone",
+              "Parent",
+              "Parent phone",
+              "Email",
+              "Joined",
+              "Last active",
+              "Account",
+              "",
+            ],
+            a
+              .filter(
+                (x) =>
+                  (
+                    x.fullName +
+                    " " +
+                    x.email +
+                    " " +
+                    x.phone +
+                    " " +
+                    x.parentName
+                  )
+                    .toLowerCase()
+                    .includes(q) &&
+                  (!act || String(x.active) === act),
+              )
               .map(
                 (x) =>
-                  `<tr><td><b>${esc(x.fullName)}</b></td><td>${esc(x.email || "—")}</td><td>${esc(x.phone || "—")}</td><td>${date(x.createdAt)}</td><td>${date(x.lastSeen)}</td><td><span class="pill ${x.active ? "good" : "bad"}">${x.active ? "Active" : "Inactive"}</span></td></tr>`,
+                  `<tr><td><b>${esc(x.fullName)}</b></td><td>${tel(x.phone)}</td><td>${esc(x.parentName || "—")}</td><td>${tel(x.parentPhone)}</td><td>${esc(x.email || "—")}</td><td>${date(x.createdAt)}</td><td>${date(x.lastSeen)}</td><td><span class="pill ${x.active ? "good" : "bad"}">${x.active ? "Active" : "Inactive"}</span></td><td>${editBtn("editUser", x._id)}</td></tr>`,
               )
               .join(""),
           );
@@ -619,32 +710,66 @@
               field("fullName", "Full name", "text", { required: true }),
               field("email", "Email"),
               field("phone", "Phone"),
+              field("parentName", "Parent / guardian"),
+              field("parentPhone", "Parent phone"),
               field("password", "Temporary password", "password", {
                 required: true,
                 placeholder: "At least 8 characters",
               }),
             ],
-            async (d) =>
+            (d) =>
               api("/api/manage/users", {
                 method: "POST",
                 body: { ...d, role: "student" },
               }),
           );
       }
+      window.editUser = (id) => {
+        const x = R[id],
+          t = x.role === "teacher";
+        edit(
+          t ? "Edit teacher" : "Edit student",
+          "/api/manage/users/" + id,
+          [
+            field("fullName", "Full name", "text", { required: true }),
+            field("email", "Email"),
+            field("phone", "Phone"),
+            ...(t
+              ? [
+                  field("hourlyRate", "Hourly rate (DH)", "number", {
+                    min: 0,
+                    step: "0.01",
+                  }),
+                ]
+              : [
+                  field("parentName", "Parent / guardian"),
+                  field("parentPhone", "Parent phone"),
+                ]),
+            yesNo("active", "Account active"),
+            field("password", "New password (leave empty to keep)", "password"),
+          ],
+          x,
+          false,
+        );
+      };
+
+      /* ============ courses & enrolments ============ */
       async function courses() {
         const [c, e, u] = await Promise.all([
           api("/api/manage/courses"),
           api("/api/manage/enrollments"),
           api("/api/manage/users?role=student"),
         ]);
-        cache = { ...cache, courses: c, enrollments: e, students: u };
+        keep(c);
+        keep(e);
         $("view").innerHTML =
           heading(
             "Courses & enrolments",
             "Create programs and enroll students",
             `<button class="primary" id="addCourse">+ New course</button> <button id="addEnrollment">+ Enroll student</button>`,
           ) +
-          `<div class="section"><h2>Courses</h2>${table(["Course", "Fee", "Billing", "Duration", "Status"], c.map((x) => `<tr><td><b>${esc(x.title)}</b><div class="muted">${esc(x.description || "")}</div></td><td>${money(x.fee)}</td><td>${esc(x.billing)}</td><td>${x.durationMonths} month(s)</td><td><span class="pill ${x.active ? "good" : "bad"}">${x.active ? "Active" : "Inactive"}</span></td></tr>`).join(""))}</div><div class="section"><h2>Recent enrolments</h2>${table(["Student", "Course", "Billing", "Start", "End", "Fee", "Status"], e.map((x) => `<tr><td>${esc(x.student?.fullName)}</td><td>${esc(x.course?.title)}</td><td>${esc(x.billing)}</td><td>${date(x.startDate)}</td><td>${date(x.endDate)}</td><td>${money(x.agreedFee)}</td><td><select onchange="updateEnrollment('${x._id}',this.value)">${["pending", "active", "suspended", "completed", "cancelled"].map((v) => `<option ${v === x.status ? "selected" : ""}>${v}</option>`).join("")}</select></td></tr>`).join(""))}</div>`;
+          `<div class="section"><h2>Courses</h2>${table(["Course", "Fee", "Billing", "Duration", "Status", ""], c.map((x) => `<tr><td><b>${esc(x.title)}</b><div class="muted">${esc(x.description || "")}</div></td><td>${money(x.fee)}</td><td>${esc(x.billing)}</td><td>${x.durationMonths} month(s)</td><td><span class="pill ${x.active ? "good" : "bad"}">${x.active ? "Active" : "Inactive"}</span></td><td>${editBtn("editCourse", x._id)}</td></tr>`).join(""))}</div>
+    <div class="section"><h2>Enrolments</h2>${table(["Student", "Course", "Billing", "Start", "End", "Fee", "Status", ""], e.map((x) => `<tr><td>${esc(x.student?.fullName)}</td><td>${esc(x.course?.title)}</td><td>${esc(x.billing)}</td><td>${date(x.startDate)}</td><td>${date(x.endDate)}</td><td>${money(x.agreedFee)}</td><td><select onchange="quickPatch('enrollments','${x._id}',{status:this.value})">${["pending", "active", "suspended", "completed", "cancelled"].map((v) => `<option ${v === x.status ? "selected" : ""}>${v}</option>`).join("")}</select></td><td>${editBtn("editEnrollment", x._id)}</td></tr>`).join(""))}</div>`;
         $("addCourse").onclick = () =>
           openForm(
             "Create course",
@@ -672,7 +797,7 @@
           );
         $("addEnrollment").onclick = () => {
           if (!c.length || !u.length)
-            return alert("Create at least one course and one student first.");
+            return toast("Create at least one course and one student first.");
           openForm(
             "Enroll student",
             [
@@ -707,84 +832,151 @@
           );
         };
       }
-      window.updateEnrollment = async (id, status) => {
+      window.quickPatch = async (path, id, body) => {
         try {
-          await api("/api/manage/enrollments/" + id, {
-            method: "PATCH",
-            body: { status },
-          });
+          await api(`/api/manage/${path}/${id}`, { method: "PATCH", body });
         } catch (e) {
-          alert(e.message);
-          show("courses");
+          toast(e.message);
+          show(page);
         }
       };
+      window.editCourse = (id) =>
+        edit(
+          "Edit course",
+          "/api/manage/courses/" + id,
+          [
+            field("title", "Title", "text", { required: true }),
+            field("description", "Description"),
+            field("fee", "Default fee (DH)", "number", {
+              min: 0,
+              step: "0.01",
+            }),
+            field("billing", "Billing", "select", {
+              options: [
+                { value: "both", label: "Monthly or one-time" },
+                { value: "monthly", label: "Monthly" },
+                { value: "course", label: "One-time" },
+              ],
+            }),
+            field("durationMonths", "Duration (months)", "number", { min: 1 }),
+            yesNo("active", "Active"),
+          ],
+          R[id],
+          false,
+        );
+      window.editEnrollment = (id) =>
+        edit(
+          "Edit enrolment",
+          "/api/manage/enrollments/" + id,
+          [
+            field("status", "Status", "select", {
+              options: optsOf([
+                "pending",
+                "active",
+                "suspended",
+                "completed",
+                "cancelled",
+              ]),
+            }),
+            field("billing", "Billing", "select", {
+              options: optsOf(["course", "monthly"]),
+            }),
+            field("startDate", "Start date", "date"),
+            field("endDate", "End date", "date"),
+            field("agreedFee", "Agreed fee (DH)", "number", {
+              min: 0,
+              step: "0.01",
+            }),
+            field("notes", "Notes", "textarea", { wide: true }),
+          ],
+          R[id],
+        );
+
+      /* ============ attendance center ============ */
       async function attendance() {
-        const [u, c, a, sessions] = await Promise.all([
+        $("view").innerHTML =
+          heading("Attendance", "Mark, review and follow up on absences") +
+          `<div class="toolbar tabs">${[
+            ["mark", "Mark class"],
+            ["history", "History & summary"],
+            ["followup", "Absence follow-up"],
+            ["teachers", "Teachers"],
+          ]
+            .map(
+              ([k, l]) =>
+                `<button class="${attTab === k ? "primary" : ""}" onclick="attTab='${k}';attendance()">${l}</button>`,
+            )
+            .join("")}</div><div id="attBody"></div>`;
+        await {
+          mark: attMark,
+          history: attHistory,
+          followup: attFollow,
+          teachers: attTeachers,
+        }[attTab]();
+      }
+      const followPill = (x) =>
+        x.followUpDone
+          ? '<span class="pill good">Resolved</span>'
+          : x.parentContacted
+            ? `<span class="pill warn">Parent called${x.recapDate ? " · recap " + date(x.recapDate) : ""}</span>`
+            : '<span class="pill bad">To follow up</span>';
+
+      async function attMark() {
+        const [u, c] = await Promise.all([
           api("/api/manage/users?role=student"),
           api("/api/manage/courses"),
-          api(
-            "/api/manage/attendance?date=" + ($("attDate")?.value || today()),
-          ),
-          api("/api/manage/sessions?date=" + ($("attDate")?.value || today())),
         ]);
-        cache.attendance = { u, c, a, sessions };
-        $("view").innerHTML =
-          heading(
-            "Student attendance",
-            "Mark classroom attendance manually; online sessions remain a separate activity record.",
-          ) +
-          `<div class="toolbar"><label>Date <input type="date" id="attDate" value="${today()}"></label><label>Course <select id="attCourse"><option value="">All / not course-specific</option>${c.map((x) => `<option value="${x._id}">${esc(x.title)}</option>`).join("")}</select></label><button class="primary" id="loadAtt">Load roster</button></div><div class="notice">Automatic online login activity is not proof of physical classroom presence. Use this roster for verified class attendance.</div><div id="roster"></div><div class="toolbar"><button class="primary" id="saveAtt">Save attendance</button></div>`;
-        const draw = () => {
-          const datev = $("attDate").value,
-            course = $("attCourse").value,
-            existing = new Map(
-              a
-                .filter((x) => String(x.course?._id || "") === course)
-                .map((x) => [x.student?._id, x.status]),
-            );
-          $("roster").innerHTML = table(
-            ["Student", "Attendance status"],
-            u
-              .map(
-                (x) =>
-                  `<tr><td>${esc(x.fullName)}</td><td><select data-student="${x._id}">${["present", "absent", "late", "excused"].map((v) => `<option value="${v}" ${(existing.get(x._id) || "present") === v ? "selected" : ""}>${v[0].toUpperCase() + v.slice(1)}</option>`).join("")}</select></td></tr>`,
-              )
-              .join(""),
-          );
-        };
-        draw();
-        $("loadAtt").onclick = async () => {
-          const [fresh, online] = await Promise.all([
-            api("/api/manage/attendance?date=" + $("attDate").value),
-            api("/api/manage/sessions?date=" + $("attDate").value),
+        const act = u.filter((x) => x.active);
+        $("attBody").innerHTML =
+          `<div class="toolbar"><label>Date <input type="date" id="attDate" value="${today()}"></label><label>Course <select id="attCourse"><option value="">Not course-specific</option>${c.map((x) => `<option value="${x._id}">${esc(x.title)}</option>`).join("")}</select></label><button id="allPresent">All present</button></div><div class="notice">Online login activity is not proof of classroom presence. Use this roster for verified attendance.</div><div id="roster"></div><div class="toolbar"><button class="primary" id="saveAtt">Save attendance</button></div><div class="section"><h2>Online sessions (automatic)</h2><div id="online"></div></div>`;
+        const load = async () => {
+          const d = $("attDate").value,
+            co = $("attCourse").value;
+          const [a, s] = await Promise.all([
+            api("/api/manage/attendance?date=" + d),
+            api("/api/manage/sessions?date=" + d),
           ]);
-          a.splice(0, a.length, ...fresh);
-          sessions.splice(0, sessions.length, ...online);
-          draw();
-          renderOnline();
-        };
-        $("roster").insertAdjacentHTML(
-          "afterend",
-          '<div class="section"><h2>Online activity sessions (automatic)</h2><div id="onlineSessions"></div></div>',
-        );
-        function renderOnline() {
-          $("onlineSessions").innerHTML = table(
+          const ex = new Map(
+            a
+              .filter((x) => String(x.course?._id || "") === co)
+              .map((x) => [x.student?._id, x]),
+          );
+          $("roster").innerHTML = table(
+            ["Student", "Status", "Note"],
+            act
+              .map((x) => {
+                const e = ex.get(x._id) || {};
+                return `<tr><td>${esc(x.fullName)}</td><td><select data-s="${x._id}">${STAT.map((v) => `<option value="${v}" ${(e.status || "present") === v ? "selected" : ""}>${v}</option>`).join("")}</select></td><td><input data-n="${x._id}" value="${esc(e.note || "")}" placeholder="Optional note"></td></tr>`;
+              })
+              .join(""),
+          );
+          $("online").innerHTML = table(
             ["Student", "Login", "Last heartbeat", "Duration", "Status"],
-            sessions
+            s
               .map(
                 (x) =>
-                  `<tr><td>${esc(x.user?.fullName)}</td><td>${new Date(x.startedAt).toLocaleTimeString()}</td><td>${new Date(x.lastHeartbeat).toLocaleTimeString()}</td><td>${x.durationMinutes || 0} min</td><td><span class="pill ${x.status === "active" ? "good" : "muted"}">${esc(x.status)}</span></td></tr>`,
+                  `<tr><td>${esc(x.user?.fullName)}</td><td>${new Date(x.startedAt).toLocaleTimeString()}</td><td>${new Date(x.lastHeartbeat).toLocaleTimeString()}</td><td>${x.durationMinutes || 0} min</td><td><span class="pill ${x.status === "active" ? "good" : ""}">${esc(x.status)}</span></td></tr>`,
               )
               .join(""),
           );
-        }
-        renderOnline();
+        };
+        await load();
+        $("attDate").onchange = $("attCourse").onchange = load;
+        $("allPresent").onclick = () =>
+          $("roster")
+            .querySelectorAll("[data-s]")
+            .forEach((s) => (s.value = "present"));
         $("saveAtt").onclick = async () => {
-          const records = [
-            ...$("roster").querySelectorAll("[data-student]"),
-          ].map((x) => ({ student: x.dataset.student, status: x.value }));
+          const records = [...$("roster").querySelectorAll("[data-s]")].map(
+            (x) => ({
+              student: x.dataset.s,
+              status: x.value,
+              note: $("roster").querySelector(`[data-n="${x.dataset.s}"]`)
+                .value,
+            }),
+          );
           try {
-            const result = await api("/api/manage/attendance/bulk", {
+            const r = await api("/api/manage/attendance/bulk", {
               method: "POST",
               body: {
                 date: $("attDate").value,
@@ -792,18 +984,190 @@
                 records,
               },
             });
-            alert(`Saved ${result.count} attendance records.`);
+            toast(`Saved ${r.count} attendance records.`);
           } catch (e) {
-            alert(e.message);
+            toast(e.message);
           }
         };
       }
+
+      async function attHistory() {
+        const [u, c] = await Promise.all([
+          api("/api/manage/users?role=student"),
+          api("/api/manage/courses"),
+        ]);
+        $("attBody").innerHTML =
+          `<div class="toolbar"><label>From <input type="date" id="hFrom" value="${range30()}"></label><label>To <input type="date" id="hTo" value="${today()}"></label><label>Student <select id="hStu"><option value="">All students</option>${u.map((x) => `<option value="${x._id}">${esc(x.fullName)}</option>`).join("")}</select></label><label>Course <select id="hCourse"><option value="">All courses</option>${c.map((x) => `<option value="${x._id}">${esc(x.title)}</option>`).join("")}</select></label><label>Status <select id="hStat"><option value="">All</option>${STAT.map((v) => `<option>${v}</option>`).join("")}</select></label><button class="primary" id="hGo">Apply</button></div><div id="hOut"></div>`;
+        const go = async () => {
+          const qs = new URLSearchParams({
+            from: $("hFrom").value,
+            to: $("hTo").value,
+            student: $("hStu").value,
+            course: $("hCourse").value,
+            status: $("hStat").value,
+          });
+          const [h, s] = await Promise.all([
+            api("/api/manage/attendance/history?" + qs),
+            api(
+              `/api/manage/attendance/summary?from=${$("hFrom").value}&to=${$("hTo").value}`,
+            ),
+          ]);
+          keep(h);
+          $("hOut").innerHTML =
+            `<div class="section"><h2>Per student</h2>${table(["Student", "Present", "Absent", "Late", "Excused", "Rate", "Last absence", "Open follow-ups", "Parent"], s.map((x) => `<tr><td><b>${esc(x.fullName)}</b></td><td>${x.present}</td><td>${x.absent}</td><td>${x.late}</td><td>${x.excused}</td><td><span class="pill ${x.rate < 75 ? "bad" : x.rate < 90 ? "warn" : "good"}">${x.rate}%</span></td><td>${x.lastAbsence || "—"}</td><td>${x.openAbsences}</td><td>${esc(x.parentName)} ${tel(x.parentPhone)}</td></tr>`).join(""))}</div>
+      <div class="section"><h2>Records (${h.length})</h2>${table(["Date", "Student", "Course", "Status", "Note", "Follow-up", ""], h.map((x) => `<tr><td>${x.date}</td><td>${esc(x.student?.fullName)}</td><td>${esc(x.course?.title || "—")}</td><td><span class="pill ${pillCls(x.status)}">${x.status}</span></td><td>${esc(x.note || "")}</td><td>${x.status === "absent" ? followPill(x) : ""}</td><td>${editBtn("editAtt", x._id)}</td></tr>`).join(""))}</div>`;
+        };
+        $("hGo").onclick = go;
+        await go();
+      }
+
+      async function attFollow() {
+        const h = keep(
+          await api(
+            "/api/manage/attendance/history?status=absent&from=" + range30(),
+          ),
+        );
+        const open = h.filter((x) => !x.followUpDone);
+        $("attBody").innerHTML =
+          `<div class="notice">${open.length} absence(s) in the last 30 days still need follow-up: call the parent, schedule a recap session, then mark resolved.</div>` +
+          table(
+            [
+              "Date",
+              "Student",
+              "Parent",
+              "Phone",
+              "Status",
+              "Recap",
+              "Actions",
+            ],
+            open
+              .map(
+                (x) =>
+                  `<tr><td>${x.date}</td><td><b>${esc(x.student?.fullName)}</b></td><td>${esc(x.student?.parentName || "—")}</td><td>${tel(x.student?.parentPhone || x.student?.phone)}</td><td>${followPill(x)}</td><td>${x.recapDate ? date(x.recapDate) : "—"}</td><td class="actions"><button class="sm" onclick="attQuick('${x._id}',{parentContacted:true})">✓ Called</button>${editBtn("editAtt", x._id)}<button class="sm" onclick="attQuick('${x._id}',{followUpDone:true})">Resolve</button></td></tr>`,
+              )
+              .join(""),
+          );
+      }
+      window.attQuick = async (id, body) => {
+        try {
+          await api("/api/manage/attendance/" + id, { method: "PATCH", body });
+          attendance();
+        } catch (e) {
+          toast(e.message);
+        }
+      };
+      window.editAtt = (id) =>
+        edit(
+          "Attendance · " +
+            R[id].date +
+            " · " +
+            (R[id].student?.fullName || ""),
+          "/api/manage/attendance/" + id,
+          [
+            field("status", "Status", "select", { options: optsOf(STAT) }),
+            field("note", "Note", "textarea", { wide: true }),
+            yesNo("parentContacted", "Parent contacted"),
+            field("parentNote", "Call notes", "textarea", { wide: true }),
+            field("recapDate", "Recap session date", "date"),
+            field("recapNote", "Recap details", "textarea", { wide: true }),
+            yesNo("followUpDone", "Follow-up resolved"),
+          ],
+          R[id],
+        );
+
+      const taForm = (t) =>
+        openForm(
+          "Teacher attendance / hours",
+          [
+            field("teacher", "Teacher", "select", {
+              required: true,
+              options: t.map((x) => ({
+                value: x._id,
+                label: x.fullName + " · " + money(x.hourlyRate) + "/h",
+              })),
+            }),
+            field("date", "Date", "date", { required: true, value: today() }),
+            field("status", "Status", "select", { options: optsOf(STAT) }),
+            field("hours", "Hours worked", "number", {
+              min: 0,
+              step: ".25",
+              value: 0,
+            }),
+            field("note", "Note", "textarea", { wide: true }),
+          ],
+          (d) =>
+            api("/api/manage/teacher-attendance", { method: "POST", body: d }),
+        );
+
+      async function attTeachers() {
+        const t = await api("/api/manage/users?role=teacher");
+        $("attBody").innerHTML =
+          `<div class="toolbar"><label>From <input type="date" id="tFrom" value="${range30()}"></label><label>To <input type="date" id="tTo" value="${today()}"></label><label>Teacher <select id="tSel"><option value="">All teachers</option>${t.map((x) => `<option value="${x._id}">${esc(x.fullName)}</option>`).join("")}</select></label><button class="primary" id="tGo">Apply</button><button id="tAdd">+ Record hours / absence</button></div><div id="tOut"></div>`;
+        const go = async () => {
+          const a = keep(
+            await api(
+              `/api/manage/teacher-attendance?from=${$("tFrom").value}&to=${$("tTo").value}&teacher=${$("tSel").value}`,
+            ),
+          );
+          const sum = {};
+          a.forEach((x) => {
+            const s = (sum[x.teacher?._id] ||= {
+              n: x.teacher?.fullName,
+              rate: x.teacher?.hourlyRate || 0,
+              p: 0,
+              a: 0,
+              l: 0,
+              h: 0,
+            });
+            if (x.status === "absent") s.a++;
+            else if (x.status === "late") s.l++;
+            else if (x.status === "present") s.p++;
+            s.h += x.hours || 0;
+          });
+          $("tOut").innerHTML =
+            `<div class="section"><h2>Per teacher</h2>${table(
+              [
+                "Teacher",
+                "Present",
+                "Absent",
+                "Late",
+                "Hours",
+                "Gross (hours × rate)",
+              ],
+              Object.values(sum)
+                .map(
+                  (s) =>
+                    `<tr><td><b>${esc(s.n)}</b></td><td>${s.p}</td><td>${s.a}</td><td>${s.l}</td><td>${s.h}</td><td>${money(s.h * s.rate)}</td></tr>`,
+                )
+                .join(""),
+            )}</div>
+    <div class="section"><h2>Records</h2>${table(["Date", "Teacher", "Status", "Hours", "Note", ""], a.map((x) => `<tr><td>${x.date}</td><td>${esc(x.teacher?.fullName)}</td><td><span class="pill ${pillCls(x.status)}">${x.status}</span></td><td>${x.hours || 0}</td><td>${esc(x.note || "")}</td><td>${editBtn("editTA", x._id)}</td></tr>`).join(""))}</div>`;
+        };
+        $("tGo").onclick = go;
+        $("tAdd").onclick = () => taForm(t);
+        await go();
+      }
+      window.editTA = (id) =>
+        edit(
+          "Teacher attendance",
+          "/api/manage/teacher-attendance/" + id,
+          [
+            field("date", "Date", "date", { required: true }),
+            field("status", "Status", "select", { options: optsOf(STAT) }),
+            field("hours", "Hours worked", "number", { min: 0, step: ".25" }),
+            field("note", "Note", "textarea", { wide: true }),
+          ],
+          R[id],
+        );
+
+      /* ============ student payments ============ */
       async function payments() {
         const [p, u, e] = await Promise.all([
           api("/api/manage/payments"),
           api("/api/manage/users?role=student"),
           api("/api/manage/enrollments"),
         ]);
+        keep(p);
         $("view").innerHTML =
           heading(
             "Student payments",
@@ -811,11 +1175,19 @@
             `<button class="primary" id="addPayment">+ Record payment</button>`,
           ) +
           table(
-            ["Date", "Student", "Enrollment", "Amount", "Method", "Reference"],
+            [
+              "Date",
+              "Student",
+              "Enrollment",
+              "Amount",
+              "Method",
+              "Reference",
+              "",
+            ],
             p
               .map(
                 (x) =>
-                  `<tr><td>${date(x.date)}</td><td>${esc(x.student?.fullName)}</td><td>${esc(x.enrollment?.course?.title || "—")}</td><td><b>${money(x.amount)}</b></td><td>${esc(x.method)}</td><td>${esc(x.reference || "—")}</td></tr>`,
+                  `<tr><td>${date(x.date)}</td><td>${esc(x.student?.fullName)}</td><td>${esc(x.enrollment?.course?.title || "—")}</td><td><b>${money(x.amount)}</b></td><td>${esc(x.method)}</td><td>${esc(x.reference || "—")}</td><td>${editBtn("editPayment", x._id)}</td></tr>`,
               )
               .join(""),
           );
@@ -846,9 +1218,7 @@
               }),
               field("date", "Payment date", "date", { value: today() }),
               field("method", "Method", "select", {
-                options: ["cash", "bank_transfer", "card", "other"].map(
-                  (v) => ({ value: v, label: v.replace("_", " ") }),
-                ),
+                options: optsOf(["cash", "bank_transfer", "card", "other"]),
               }),
               field("reference", "Receipt / reference"),
               field("note", "Note", "textarea", { wide: true }),
@@ -856,8 +1226,29 @@
             (d) => api("/api/manage/payments", { method: "POST", body: d }),
           );
       }
+      window.editPayment = (id) =>
+        edit(
+          "Edit payment",
+          "/api/manage/payments/" + id,
+          [
+            field("amount", "Amount (DH)", "number", {
+              required: true,
+              min: 0.01,
+              step: "0.01",
+            }),
+            field("date", "Date", "date"),
+            field("method", "Method", "select", {
+              options: optsOf(["cash", "bank_transfer", "card", "other"]),
+            }),
+            field("reference", "Reference"),
+            field("note", "Note", "textarea", { wide: true }),
+          ],
+          R[id],
+        );
+
+      /* ============ teachers & payroll ============ */
       async function teachers() {
-        const t = await api("/api/manage/users?role=teacher");
+        const t = keep(await api("/api/manage/users?role=teacher"));
         $("view").innerHTML =
           heading(
             "Teachers",
@@ -872,11 +1263,12 @@
               "Hourly rate",
               "Status",
               "Game editor",
+              "",
             ],
             t
               .map(
                 (x) =>
-                  `<tr><td><b>${esc(x.fullName)}</b></td><td>${esc(x.email || "—")}</td><td>${esc(x.phone || "—")}</td><td>${money(x.hourlyRate)}/h</td><td><span class="pill ${x.active ? "good" : "bad"}">${x.active ? "Active" : "Inactive"}</span></td><td><a href="/admin">Open editor ↗</a></td></tr>`,
+                  `<tr><td><b>${esc(x.fullName)}</b></td><td>${esc(x.email || "—")}</td><td>${tel(x.phone)}</td><td>${money(x.hourlyRate)}/h</td><td><span class="pill ${x.active ? "good" : "bad"}">${x.active ? "Active" : "Inactive"}</span></td><td><a href="/admin">Open editor ↗</a></td><td>${editBtn("editUser", x._id)}</td></tr>`,
               )
               .join(""),
           );
@@ -902,50 +1294,25 @@
               }),
           );
       }
+
       async function payroll() {
         const [t, a, p] = await Promise.all([
           api("/api/manage/users?role=teacher"),
-          api("/api/manage/teacher-attendance"),
+          api(`/api/manage/teacher-attendance?from=${range30()}&to=${today()}`),
           api("/api/manage/teacher-payments"),
         ]);
+        keep(a);
+        keep(p);
         $("view").innerHTML =
           heading(
             "Teacher payroll",
             "Track teaching hours, absences and salary payments",
             `<button class="primary" id="markTeacher">+ Record hours / absence</button> <button id="payTeacher">+ Record salary payment</button>`,
           ) +
-          `<div class="section"><h2>Working time & attendance</h2>${table(["Date", "Teacher", "Status", "Hours"], a.map((x) => `<tr><td>${esc(x.date)}</td><td>${esc(x.teacher?.fullName)}</td><td><span class="pill ${x.status === "present" ? "good" : x.status === "absent" ? "bad" : "warn"}">${esc(x.status)}</span></td><td>${x.hours || 0} h</td></tr>`).join(""))}</div><div class="section"><h2>Salary payments</h2>${table(["Date", "Teacher", "Period", "Hours", "Amount", "Method"], p.map((x) => `<tr><td>${date(x.date)}</td><td>${esc(x.teacher?.fullName)}</td><td>${esc(x.period || "—")}</td><td>${x.hours || 0}</td><td>${money(x.amount)}</td><td>${esc(x.method)}</td></tr>`).join(""))}</div><div class="notice">Gross teaching compensation is calculated as recorded teaching hours × hourly rate. Payroll payments are recorded separately; they do not automatically create salary liabilities.</div>`;
-        $("markTeacher").onclick = () =>
-          openForm(
-            "Teacher attendance / hours",
-            [
-              field("teacher", "Teacher", "select", {
-                required: true,
-                options: t.map((x) => ({
-                  value: x._id,
-                  label: x.fullName + " · " + money(x.hourlyRate) + "/h",
-                })),
-              }),
-              field("date", "Date", "date", { required: true, value: today() }),
-              field("status", "Status", "select", {
-                options: ["present", "absent", "late", "excused"].map((v) => ({
-                  value: v,
-                  label: v,
-                })),
-              }),
-              field("hours", "Hours worked", "number", {
-                min: 0,
-                step: ".25",
-                value: 0,
-              }),
-              field("note", "Note", "textarea", { wide: true }),
-            ],
-            (d) =>
-              api("/api/manage/teacher-attendance", {
-                method: "POST",
-                body: d,
-              }),
-          );
+          `<div class="section"><h2>Working time, last 30 days <span class="muted">(full history in Attendance → Teachers)</span></h2>${table(["Date", "Teacher", "Status", "Hours", ""], a.map((x) => `<tr><td>${x.date}</td><td>${esc(x.teacher?.fullName)}</td><td><span class="pill ${pillCls(x.status)}">${x.status}</span></td><td>${x.hours || 0} h</td><td>${editBtn("editTA", x._id)}</td></tr>`).join(""))}</div>
+    <div class="section"><h2>Salary payments</h2>${table(["Date", "Teacher", "Period", "Hours", "Amount", "Method", ""], p.map((x) => `<tr><td>${date(x.date)}</td><td>${esc(x.teacher?.fullName)}</td><td>${esc(x.period || "—")}</td><td>${x.hours || 0}</td><td>${money(x.amount)}</td><td>${esc(x.method)}</td><td>${editBtn("editSalary", x._id)}</td></tr>`).join(""))}</div>
+    <div class="notice">Gross compensation = recorded hours × hourly rate. Salary payments are recorded separately and do not create liabilities automatically.</div>`;
+        $("markTeacher").onclick = () => taForm(t);
         $("payTeacher").onclick = () =>
           openForm(
             "Record teacher payment",
@@ -968,10 +1335,7 @@
               }),
               field("date", "Payment date", "date", { value: today() }),
               field("method", "Method", "select", {
-                options: ["cash", "bank_transfer", "other"].map((v) => ({
-                  value: v,
-                  label: v,
-                })),
+                options: optsOf(["cash", "bank_transfer", "other"]),
               }),
               field("note", "Note", "textarea", { wide: true }),
             ],
@@ -979,29 +1343,30 @@
               api("/api/manage/teacher-payments", { method: "POST", body: d }),
           );
       }
-      //   async function reports() {
-      //     const r = await api("/api/manage/reports");
-      //     $("view").innerHTML =
-      //       heading("Reports", "High-level operational indicators") +
-      //       `<div class="grid">${[
-      //         ["Student accounts", r.students],
-      //         ["Teachers", r.teachers],
-      //         ["Active enrolments", r.enrollments],
-      //         ["Payments recorded", r.payments.count],
-      //         ["Total payments received", money(r.payments.total)],
-      //       ]
-      //         .map(
-      //           (x) =>
-      //             `<div class="card metric"><small>${x[0]}</small><strong>${x[1]}</strong></div>`,
-      //         )
-      //         .join(
-      //           "",
-      //         )}</div><div class="section card"><h2>Teacher hours by person</h2>${table(["Teacher ID", "Hours", "Absences"], r.teacherHours.map((x) => `<tr><td>${esc(x._id)}</td><td>${x.hours}</td><td>${x.absences}</td></tr>`).join(""))}</div>`;
-      //   }
+      window.editSalary = (id) =>
+        edit(
+          "Edit salary payment",
+          "/api/manage/teacher-payments/" + id,
+          [
+            field("amount", "Amount (DH)", "number", {
+              required: true,
+              min: 0.01,
+              step: "0.01",
+            }),
+            field("hours", "Hours covered", "number", { min: 0, step: ".25" }),
+            field("period", "Period"),
+            field("date", "Date", "date"),
+            field("method", "Method", "select", {
+              options: optsOf(["cash", "bank_transfer", "other"]),
+            }),
+            field("note", "Note", "textarea", { wide: true }),
+          ],
+          R[id],
+        );
 
+      /* ============ reports ============ */
       async function reports() {
         const r = await api("/api/manage/reports");
-
         $("view").innerHTML =
           heading("Reports", "High-level operational indicators") +
           `<div class="grid">${[
@@ -1013,41 +1378,15 @@
           ]
             .map(
               (x) =>
-                `<div class="card metric">
-            <small>${x[0]}</small>
-            <strong>${x[1]}</strong>
-          </div>`,
+                `<div class="card metric"><small>${x[0]}</small><strong>${x[1]}</strong></div>`,
             )
             .join("")}</div>
-
-    <div class="section card">
-      <h2>Teacher hours by person</h2>
-      ${table(
-        ["Teacher", "Hours", "Absences"],
-        r.teacherHours
-          .map(
-            (x) => `
-            <tr>
-              <td>
-                <b>${esc(x.teacher?.fullName || "Unknown teacher")}</b>
-              </td>
-              <td>${x.hours}</td>
-              <td>
-                <span class="pill ${x.absences > 0 ? "bad" : "good"}">
-                  ${x.absences}
-                </span>
-              </td>
-            </tr>
-          `,
-          )
-          .join(""),
-      )}
-    </div>`;
+    <div class="section card"><h2>Teacher hours by person (all time)</h2>${table(["Teacher", "Hours", "Absences"], r.teacherHours.map((x) => `<tr><td><b>${esc(x.teacher?.fullName || "Unknown teacher")}</b></td><td>${x.hours}</td><td><span class="pill ${x.absences > 0 ? "bad" : "good"}">${x.absences}</span></td></tr>`).join(""))}</div>`;
       }
 
       if (token)
         api("/api/me")
-          .then((j) => boot(j))
+          .then(boot)
           .catch(() => {
             localStorage.removeItem("cq_m");
             token = null;

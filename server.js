@@ -37,9 +37,16 @@ cloudinary.config({
 });
 
 const ASSETS = path.join(__dirname, "assets");
-
 for (const d of ["sprites", "maps"])
   fs.mkdirSync(path.join(ASSETS, d), { recursive: true });
+
+/* ====================== MODELS ====================== */
+const oid = (ref, extra = {}) => ({
+  type: mongoose.Schema.Types.ObjectId,
+  ref,
+  ...extra,
+});
+const STAT = ["present", "absent", "late", "excused"];
 
 const User = mongoose.model(
   "User",
@@ -64,12 +71,15 @@ const User = mongoose.model(
       lastSeen: Date,
       phone: String,
       email: String,
+      parentName: String,
+      parentPhone: String,
       hourlyRate: { type: Number, default: 0, min: 0 },
       active: { type: Boolean, default: true },
     },
     { minimize: false, timestamps: true },
   ),
 );
+
 const Course = mongoose.model(
   "Course",
   new mongoose.Schema(
@@ -88,21 +98,13 @@ const Course = mongoose.model(
     { timestamps: true },
   ),
 );
+
 const Enrollment = mongoose.model(
   "Enrollment",
   new mongoose.Schema(
     {
-      student: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-        index: true,
-      },
-      course: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Course",
-        required: true,
-      },
+      student: oid("User", { required: true, index: true }),
+      course: oid("Course", { required: true }),
       billing: { type: String, enum: ["monthly", "course"], required: true },
       startDate: { type: Date, required: true },
       endDate: Date,
@@ -118,29 +120,28 @@ const Enrollment = mongoose.model(
     { timestamps: true },
   ),
 );
+
 const Attendance = mongoose.model(
   "Attendance",
   new mongoose.Schema(
     {
-      student: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-        index: true,
-      },
-      course: { type: mongoose.Schema.Types.ObjectId, ref: "Course" },
+      student: oid("User", { required: true, index: true }),
+      course: oid("Course"),
       date: { type: String, required: true, index: true },
-      status: {
-        type: String,
-        enum: ["present", "absent", "late", "excused"],
-        required: true,
-      },
+      status: { type: String, enum: STAT, required: true },
       source: { type: String, enum: ["manual", "session"], default: "manual" },
       checkIn: Date,
       checkOut: Date,
       durationMinutes: { type: Number, default: 0 },
       note: String,
-      markedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      markedBy: oid("User"),
+      // absence follow-up
+      parentContacted: { type: Boolean, default: false },
+      contactedAt: Date,
+      parentNote: String,
+      recapDate: Date,
+      recapNote: String,
+      followUpDone: { type: Boolean, default: false },
     },
     { timestamps: true },
   ),
@@ -149,16 +150,12 @@ Attendance.schema.index(
   { student: 1, date: 1, course: 1 },
   { unique: true, sparse: true },
 );
+
 const ActivitySession = mongoose.model(
   "ActivitySession",
   new mongoose.Schema(
     {
-      user: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-        index: true,
-      },
+      user: oid("User", { required: true, index: true }),
       startedAt: { type: Date, default: Date.now },
       lastHeartbeat: { type: Date, default: Date.now },
       endedAt: Date,
@@ -173,17 +170,13 @@ const ActivitySession = mongoose.model(
     { timestamps: true },
   ),
 );
+
 const Payment = mongoose.model(
   "Payment",
   new mongoose.Schema(
     {
-      student: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-        index: true,
-      },
-      enrollment: { type: mongoose.Schema.Types.ObjectId, ref: "Enrollment" },
+      student: oid("User", { required: true, index: true }),
+      enrollment: oid("Enrollment"),
       amount: { type: Number, required: true, min: 0.01 },
       date: { type: Date, default: Date.now },
       method: {
@@ -193,45 +186,33 @@ const Payment = mongoose.model(
       },
       reference: String,
       note: String,
-      receivedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      receivedBy: oid("User"),
     },
     { timestamps: true },
   ),
 );
+
 const TeacherAttendance = mongoose.model(
   "TeacherAttendance",
   new mongoose.Schema(
     {
-      teacher: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-        index: true,
-      },
+      teacher: oid("User", { required: true, index: true }),
       date: { type: String, required: true, index: true },
-      status: {
-        type: String,
-        enum: ["present", "absent", "late", "excused"],
-        required: true,
-      },
+      status: { type: String, enum: STAT, required: true },
       hours: { type: Number, default: 0, min: 0 },
       note: String,
-      markedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      markedBy: oid("User"),
     },
     { timestamps: true },
   ),
 );
 TeacherAttendance.schema.index({ teacher: 1, date: 1 }, { unique: true });
+
 const TeacherPayment = mongoose.model(
   "TeacherPayment",
   new mongoose.Schema(
     {
-      teacher: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-        index: true,
-      },
+      teacher: oid("User", { required: true, index: true }),
       amount: { type: Number, required: true, min: 0.01 },
       hours: { type: Number, default: 0 },
       period: String,
@@ -242,16 +223,17 @@ const TeacherPayment = mongoose.model(
         default: "bank_transfer",
       },
       note: String,
-      paidBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      paidBy: oid("User"),
     },
     { timestamps: true },
   ),
 );
+
 const AuditLog = mongoose.model(
   "AuditLog",
   new mongoose.Schema(
     {
-      actor: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      actor: oid("User"),
       action: String,
       entity: String,
       entityId: String,
@@ -260,6 +242,7 @@ const AuditLog = mongoose.model(
     { timestamps: true },
   ),
 );
+
 const Level = mongoose.model(
   "Level",
   new mongoose.Schema(
@@ -297,27 +280,20 @@ const SpriteAsset = mongoose.model(
     { timestamps: true },
   ),
 );
-
 SpriteAsset.schema.index({ ent: 1, state: 1 }, { unique: true });
 
 const SpriteConfig = mongoose.model(
   "SpriteConfig",
   new mongoose.Schema(
     {
-      key: {
-        type: String,
-        unique: true,
-        default: "main",
-      },
-      config: {
-        type: mongoose.Schema.Types.Mixed,
-        default: {},
-      },
+      key: { type: String, unique: true, default: "main" },
+      config: { type: mongoose.Schema.Types.Mixed, default: {} },
     },
     { minimize: false },
   ),
 );
 
+/* ====================== APP SETUP ====================== */
 const app = express();
 app.disable("x-powered-by");
 app.use((q, r, n) => {
@@ -328,6 +304,7 @@ app.use((q, r, n) => {
 });
 app.use(express.json({ limit: "20mb" }));
 app.get("/health", (q, r) => r.json({ ok: true, service: "CodeQuest" }));
+
 const loginAttempts = new Map();
 const loginLimit = (q, r, n) => {
   const key = q.ip || q.socket.remoteAddress,
@@ -341,8 +318,8 @@ const loginLimit = (q, r, n) => {
   loginAttempts.set(key, a);
   n();
 };
-app.use("/guides", express.static(path.join(__dirname, "guides"))); // PDF guides students download
-app.use("/lpc", express.static(path.join(__dirname, "lpc"))); // optional: LPC character parts (see README)
+app.use("/guides", express.static(path.join(__dirname, "guides")));
+app.use("/lpc", express.static(path.join(__dirname, "lpc")));
 app.use(express.static(path.join(__dirname, "public")));
 app.get("/admin", (q, r) =>
   r.sendFile(path.join(__dirname, "public/admin.html")),
@@ -380,8 +357,7 @@ const guard = (role) => (q, r, n) => {
 const any = guard(),
   adm = guard("admin"),
   staff = guard(["admin", "staff"]),
-  educator = guard(["admin", "teacher"]),
-  manager = guard(["admin", "staff"]);
+  educator = guard(["admin", "teacher"]);
 const audit = (actor, action, entity, entityId, details = {}) =>
   AuditLog.create({
     actor,
@@ -390,29 +366,42 @@ const audit = (actor, action, entity, entityId, details = {}) =>
     entityId: String(entityId || ""),
     details,
   }).catch(() => {});
-const todayKey = (d = new Date()) => {
-  const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-  return x.toISOString().slice(0, 10);
-};
+const todayKey = (d = new Date()) =>
+  new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const range = (qs) => ({
+  date: {
+    $gte: DATE_RE.test(qs.from)
+      ? qs.from
+      : todayKey(new Date(Date.now() - 30 * 864e5)),
+    $lte: DATE_RE.test(qs.to) ? qs.to : todayKey(),
+  },
+});
+const cleanName = (s) =>
+  String(s || "")
+    .trim()
+    .replace(/\s+/g, " ");
 const safeUser = (u) => ({
   _id: u._id,
   fullName: u.fullName,
   role: u.role,
   email: u.email || "",
   phone: u.phone || "",
+  parentName: u.parentName || "",
+  parentPhone: u.parentPhone || "",
   hourlyRate: u.hourlyRate || 0,
   active: u.active !== false,
   createdAt: u.createdAt,
   lastSeen: u.lastSeen,
 });
 
-/* ---- accounts ---- */
+/* ====================== ACCOUNTS ====================== */
 app.post(
   "/api/register",
   wrap(async (q, r) => {
-    const name = String(q.body.fullName || "")
-        .trim()
-        .replace(/\s+/g, " "),
+    const name = cleanName(q.body.fullName),
       pw = String(q.body.password || "");
     if (name.length < 3 || pw.length < 8)
       throw new Error(
@@ -429,15 +418,13 @@ app.post(
     r.json({ token: sign(u), name: u.fullName, role: u.role });
   }),
 );
+
 app.post(
   "/api/login",
   loginLimit,
   wrap(async (q, r) => {
     const u = await User.findOne({
-      key: String(q.body.fullName || "")
-        .trim()
-        .replace(/\s+/g, " ")
-        .toLowerCase(),
+      key: cleanName(q.body.fullName).toLowerCase(),
     });
     if (
       !u ||
@@ -465,6 +452,7 @@ app.post(
     });
   }),
 );
+
 app.get(
   "/api/me",
   any,
@@ -478,10 +466,6 @@ app.get(
             .sort({ createdAt: -1 })
             .lean()
         : [];
-    const hasEnrollment = enrollments.length > 0;
-    const activeEnrollment = enrollments.some(
-      (e) => e.status === "active" && (!e.endDate || e.endDate >= new Date()),
-    );
     r.json({
       name: u.fullName,
       role: u.role,
@@ -493,12 +477,15 @@ app.get(
         endDate: e.endDate,
         course: e.course?.title,
       })),
-      hasEnrollment,
-      activeEnrollment,
+      hasEnrollment: enrollments.length > 0,
+      activeEnrollment: enrollments.some(
+        (e) => e.status === "active" && (!e.endDate || e.endDate >= new Date()),
+      ),
       sessionId: null,
     });
   }),
 );
+
 app.post(
   "/api/progress",
   any,
@@ -521,10 +508,11 @@ app.post(
   }),
 );
 
-/* ---- CodeQuest management platform ---- */
+/* ====================== MANAGEMENT PLATFORM ====================== */
 app.get("/dashboard", (q, r) =>
   r.sendFile(path.join(__dirname, "public/dashboard.html")),
 );
+
 app.post(
   "/api/session/heartbeat",
   any,
@@ -546,32 +534,7 @@ app.post(
     r.json({ ok: true });
   }),
 );
-app.get(
-  "/api/manage/sessions",
-  staff,
-  wrap(async (q, r) => {
-    const date = String(q.query.date || todayKey());
-    const start = new Date(date + "T00:00:00"),
-      end = new Date(date + "T23:59:59.999");
-    const rows = await ActivitySession.find({
-      startedAt: { $gte: start, $lte: end },
-    })
-      .populate("user", "fullName")
-      .sort({ startedAt: -1 })
-      .lean();
-    const now = Date.now();
-    r.json(
-      rows.map((x) => ({
-        ...x,
-        status:
-          x.status === "active" &&
-          now - new Date(x.lastHeartbeat).getTime() > 120000
-            ? "inactive"
-            : x.status,
-      })),
-    );
-  }),
-);
+
 app.post(
   "/api/session/end",
   any,
@@ -593,10 +556,40 @@ app.post(
     r.json({ ok: true });
   }),
 );
+
+app.get(
+  "/api/manage/sessions",
+  staff,
+  wrap(async (q, r) => {
+    const date = DATE_RE.test(q.query.date) ? q.query.date : todayKey();
+    const rows = await ActivitySession.find({
+      startedAt: {
+        $gte: new Date(date + "T00:00:00"),
+        $lte: new Date(date + "T23:59:59.999"),
+      },
+    })
+      .populate("user", "fullName")
+      .sort({ startedAt: -1 })
+      .lean();
+    const now = Date.now();
+    r.json(
+      rows.map((x) => ({
+        ...x,
+        status:
+          x.status === "active" &&
+          now - new Date(x.lastHeartbeat).getTime() > 120000
+            ? "inactive"
+            : x.status,
+      })),
+    );
+  }),
+);
+
 app.get(
   "/api/manage/summary",
   staff,
   wrap(async (q, r) => {
+    const now = new Date();
     const [
       students,
       teachers,
@@ -604,8 +597,8 @@ app.get(
       enrollments,
       payments,
       unpaid,
-      attendance,
-      absences,
+      present,
+      absent,
     ] = await Promise.all([
       User.countDocuments({ role: "student", active: true }),
       User.countDocuments({ role: "teacher", active: true }),
@@ -614,13 +607,7 @@ app.get(
       Payment.aggregate([
         {
           $match: {
-            date: {
-              $gte: new Date(
-                new Date().getFullYear(),
-                new Date().getMonth(),
-                1,
-              ),
-            },
+            date: { $gte: new Date(now.getFullYear(), now.getMonth(), 1) },
           },
         },
         { $group: { _id: null, total: { $sum: "$amount" } } },
@@ -654,35 +641,35 @@ app.get(
       enrollments,
       revenue: payments[0]?.total || 0,
       outstanding: unpaid[0]?.total || 0,
-      presentToday: attendance,
-      absentToday: absences,
+      presentToday: present,
+      absentToday: absent,
     });
   }),
 );
+
+/* ---- users ---- */
 app.get(
   "/api/manage/users",
   staff,
   wrap(async (q, r) => {
     const role = q.query.role;
     const filter = {
-      role:
-        role && ["student", "teacher", "staff"].includes(role)
-          ? role
-          : { $in: ["student", "teacher", "staff"] },
+      role: ["student", "teacher", "staff"].includes(role)
+        ? role
+        : { $in: ["student", "teacher", "staff"] },
     };
     r.json(
       (await User.find(filter).sort({ fullName: 1 }).lean()).map(safeUser),
     );
   }),
 );
+
 app.post(
   "/api/manage/users",
   staff,
   wrap(async (q, r) => {
     const b = q.body,
-      name = String(b.fullName || "")
-        .trim()
-        .replace(/\\s+/g, " "),
+      name = cleanName(b.fullName),
       pw = String(b.password || "");
     if (name.length < 3 || pw.length < 8)
       return r
@@ -698,38 +685,54 @@ app.post(
       role,
       email: String(b.email || ""),
       phone: String(b.phone || ""),
+      parentName: String(b.parentName || ""),
+      parentPhone: String(b.parentPhone || ""),
       hourlyRate: role === "teacher" ? Math.max(0, +b.hourlyRate || 0) : 0,
     });
     await audit(q.u.id, "create", role, u._id);
     r.status(201).json(safeUser(u));
   }),
 );
+
 app.patch(
   "/api/manage/users/:id",
   staff,
   wrap(async (q, r) => {
     const b = q.body,
       patch = {};
-    for (const k of ["fullName", "email", "phone", "active"])
+    for (const k of ["email", "phone", "parentName", "parentPhone", "active"])
       if (b[k] !== undefined) patch[k] = b[k];
+    if (b.fullName !== undefined) {
+      patch.fullName = cleanName(b.fullName);
+      if (patch.fullName.length < 3)
+        throw new Error("Name must be 3+ characters");
+      patch.key = patch.fullName.toLowerCase();
+    }
     if (b.hourlyRate !== undefined)
       patch.hourlyRate = Math.max(0, +b.hourlyRate || 0);
+    if (b.password) {
+      if (String(b.password).length < 8)
+        throw new Error("Password must be 8+ characters");
+      patch.hash = await bcrypt.hash(String(b.password), 12);
+    }
     if (
       b.role &&
       q.u.role === "admin" &&
       ["student", "teacher", "staff"].includes(b.role)
     )
       patch.role = b.role;
-    const u = await User.findByIdAndUpdate(
-      q.params.id,
+    const u = await User.findOneAndUpdate(
+      { _id: q.params.id, role: { $ne: "admin" } },
       { $set: patch },
       { new: true, runValidators: true },
     );
     if (!u) return r.status(404).json({ error: "User not found" });
-    await audit(q.u.id, "update", "user", u._id, patch);
+    await audit(q.u.id, "update", "user", u._id, { ...patch, hash: undefined });
     r.json(safeUser(u));
   }),
 );
+
+/* ---- courses & enrollments ---- */
 app.get(
   "/api/manage/courses",
   staff,
@@ -755,6 +758,7 @@ app.post(
     r.status(201).json(c);
   }),
 );
+
 app.get(
   "/api/manage/enrollments",
   staff,
@@ -804,27 +808,8 @@ app.post(
     r.status(201).json(e);
   }),
 );
-app.patch(
-  "/api/manage/enrollments/:id",
-  staff,
-  wrap(async (q, r) => {
-    const status = q.body.status;
-    if (
-      !["pending", "active", "suspended", "completed", "cancelled"].includes(
-        status,
-      )
-    )
-      return r.status(400).json({ error: "Invalid enrollment status" });
-    const e = await Enrollment.findByIdAndUpdate(
-      q.params.id,
-      { $set: { status } },
-      { new: true },
-    );
-    if (!e) return r.status(404).json({ error: "Enrollment not found" });
-    await audit(q.u.id, "update", "enrollment", e._id, { status });
-    r.json(e);
-  }),
-);
+
+/* ---- student payments ---- */
 app.get(
   "/api/manage/payments",
   staff,
@@ -832,7 +817,10 @@ app.get(
     r.json(
       await Payment.find()
         .populate("student", "fullName")
-        .populate("enrollment")
+        .populate({
+          path: "enrollment",
+          populate: { path: "course", select: "title" },
+        })
         .sort({ date: -1 })
         .limit(500)
         .lean(),
@@ -876,14 +864,16 @@ app.post(
     r.status(201).json(p);
   }),
 );
+
+/* ---- student attendance ---- */
 app.get(
   "/api/manage/attendance",
   staff,
   wrap(async (q, r) => {
-    const date = String(q.query.date || todayKey()),
-      course = q.query.course;
-    const filter = { date };
-    if (course) filter.course = course;
+    const filter = {
+      date: DATE_RE.test(q.query.date) ? q.query.date : todayKey(),
+    };
+    if (q.query.course) filter.course = q.query.course;
     r.json(
       await Attendance.find(filter)
         .populate("student", "fullName")
@@ -893,6 +883,7 @@ app.get(
     );
   }),
 );
+
 app.post(
   "/api/manage/attendance/bulk",
   staff,
@@ -900,14 +891,13 @@ app.post(
     const b = q.body,
       date = String(b.date || todayKey()),
       course = b.course || null;
+    if (!DATE_RE.test(date))
+      return r.status(400).json({ error: "Invalid date" });
     if (!Array.isArray(b.records))
       return r.status(400).json({ error: "Attendance records are required" });
     const ops = [];
     for (const x of b.records) {
-      if (
-        !mongoose.isValidObjectId(x.student) ||
-        !["present", "absent", "late", "excused"].includes(x.status)
-      )
+      if (!mongoose.isValidObjectId(x.student) || !STAT.includes(x.status))
         continue;
       ops.push({
         updateOne: {
@@ -933,35 +923,116 @@ app.post(
     r.json({ ok: true, count: ops.length });
   }),
 );
+
+app.get(
+  "/api/manage/attendance/history",
+  staff,
+  wrap(async (q, r) => {
+    const f = range(q.query);
+    if (mongoose.isValidObjectId(q.query.student)) f.student = q.query.student;
+    if (mongoose.isValidObjectId(q.query.course)) f.course = q.query.course;
+    if (STAT.includes(q.query.status)) f.status = q.query.status;
+    r.json(
+      await Attendance.find(f)
+        .populate("student", "fullName phone parentName parentPhone")
+        .populate("course", "title")
+        .sort({ date: -1, createdAt: -1 })
+        .limit(2000)
+        .lean(),
+    );
+  }),
+);
+
+const cnt = (s) => ({ $sum: { $cond: [{ $eq: ["$status", s] }, 1, 0] } });
+app.get(
+  "/api/manage/attendance/summary",
+  staff,
+  wrap(async (q, r) => {
+    const rows = await Attendance.aggregate([
+      { $match: range(q.query) },
+      {
+        $group: {
+          _id: "$student",
+          total: { $sum: 1 },
+          present: cnt("present"),
+          absent: cnt("absent"),
+          late: cnt("late"),
+          excused: cnt("excused"),
+          lastAbsence: {
+            $max: { $cond: [{ $eq: ["$status", "absent"] }, "$date", null] },
+          },
+          openAbsences: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ["$status", "absent"] },
+                    { $ne: ["$followUpDone", true] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "_id",
+          foreignField: "_id",
+          as: "s",
+        },
+      },
+      { $unwind: "$s" },
+      { $sort: { absent: -1, "s.fullName": 1 } },
+    ]);
+    r.json(
+      rows.map(({ s, ...x }) => ({
+        ...x,
+        fullName: s.fullName,
+        phone: s.phone || "",
+        parentName: s.parentName || "",
+        parentPhone: s.parentPhone || "",
+        rate: x.total ? Math.round(((x.present + x.late) / x.total) * 100) : 0,
+      })),
+    );
+  }),
+);
+
+/* ---- teacher attendance & payroll ---- */
 app.get(
   "/api/manage/teacher-attendance",
   staff,
-  wrap(async (q, r) =>
+  wrap(async (q, r) => {
+    const f = range(q.query);
+    if (mongoose.isValidObjectId(q.query.teacher)) f.teacher = q.query.teacher;
     r.json(
-      await TeacherAttendance.find(
-        q.query.date ? { date: String(q.query.date) } : {},
-      )
+      await TeacherAttendance.find(f)
         .populate("teacher", "fullName hourlyRate")
         .sort({ date: -1 })
-        .limit(500)
+        .limit(2000)
         .lean(),
-    ),
-  ),
+    );
+  }),
 );
 app.post(
   "/api/manage/teacher-attendance",
   staff,
   wrap(async (q, r) => {
-    const b = q.body;
+    const b = q.body,
+      date = String(b.date || todayKey());
     if (
       !mongoose.isValidObjectId(b.teacher) ||
-      !["present", "absent", "late", "excused"].includes(b.status)
+      !STAT.includes(b.status) ||
+      !DATE_RE.test(date)
     )
       return r.status(400).json({ error: "Invalid teacher attendance" });
     const t = await User.findOne({ _id: b.teacher, role: "teacher" });
     if (!t) return r.status(400).json({ error: "Teacher not found" });
     const a = await TeacherAttendance.findOneAndUpdate(
-      { teacher: t._id, date: String(b.date || todayKey()) },
+      { teacher: t._id, date },
       {
         $set: {
           status: b.status,
@@ -976,6 +1047,7 @@ app.post(
     r.json(a);
   }),
 );
+
 app.get(
   "/api/manage/teacher-payments",
   staff,
@@ -1011,7 +1083,9 @@ app.post(
       hours: Math.max(0, +b.hours || 0),
       period: String(b.period || ""),
       date: b.date ? new Date(b.date) : new Date(),
-      method: b.method || "bank_transfer",
+      method: ["cash", "bank_transfer", "other"].includes(b.method)
+        ? b.method
+        : "bank_transfer",
       note: String(b.note || ""),
       paidBy: q.u.id,
     });
@@ -1019,8 +1093,87 @@ app.post(
     r.status(201).json(p);
   }),
 );
-// app.get("/api/manage/reports", staff, wrap(async(q,r)=>{const [students,teachers,enrollments,payments,teacherHours]=await Promise.all([User.countDocuments({role:"student"}),User.countDocuments({role:"teacher"}),Enrollment.countDocuments({status:"active"}),Payment.aggregate([{$group:{_id:null,total:{$sum:"$amount"},count:{$sum:1}}}]),TeacherAttendance.aggregate([{$group:{_id:"$teacher",hours:{$sum:"$hours"},absences:{$sum:{$cond:[{$eq:["$status","absent"]},1,0]}}}}])]);r.json({students,teachers,enrollments,payments:payments[0]||{total:0,count:0},teacherHours});}));
 
+/* ---- generic edit (staff) + delete (admin only), audited ---- */
+const crud = (p, Model, fields, fix, canDelete = true) => {
+  app.patch(
+    `/api/manage/${p}/:id`,
+    staff,
+    wrap(async (q, r) => {
+      const s = {};
+      for (const k of fields) if (q.body[k] !== undefined) s[k] = q.body[k];
+      if (fix) fix(s);
+      const d = await Model.findByIdAndUpdate(
+        q.params.id,
+        { $set: s },
+        { new: true, runValidators: true },
+      );
+      if (!d) return r.status(404).json({ error: "Record not found" });
+      await audit(q.u.id, "update", p, d._id, s);
+      r.json(d);
+    }),
+  );
+  if (canDelete)
+    app.delete(
+      `/api/manage/${p}/:id`,
+      adm,
+      wrap(async (q, r) => {
+        const d = await Model.findByIdAndDelete(q.params.id);
+        if (!d) return r.status(404).json({ error: "Record not found" });
+        await audit(q.u.id, "delete", p, d._id, d.toObject());
+        r.json({ ok: true });
+      }),
+    );
+};
+crud(
+  "attendance",
+  Attendance,
+  [
+    "status",
+    "note",
+    "parentContacted",
+    "parentNote",
+    "recapDate",
+    "recapNote",
+    "followUpDone",
+  ],
+  (s) => {
+    if (String(s.parentContacted) === "true") s.contactedAt = new Date();
+    if (s.recapDate === "") s.recapDate = null;
+  },
+);
+crud("teacher-attendance", TeacherAttendance, [
+  "status",
+  "hours",
+  "note",
+  "date",
+]);
+crud("payments", Payment, ["amount", "date", "method", "reference", "note"]);
+crud("teacher-payments", TeacherPayment, [
+  "amount",
+  "hours",
+  "period",
+  "date",
+  "method",
+  "note",
+]);
+crud(
+  "enrollments",
+  Enrollment,
+  ["status", "billing", "startDate", "endDate", "agreedFee", "notes"],
+  (s) => {
+    if (s.endDate === "") s.endDate = null;
+  },
+);
+crud(
+  "courses",
+  Course,
+  ["title", "description", "fee", "billing", "durationMonths", "active"],
+  null,
+  false,
+);
+
+/* ---- reports & audit ---- */
 app.get(
   "/api/manage/reports",
   staff,
@@ -1030,7 +1183,6 @@ app.get(
         User.countDocuments({ role: "student" }),
         User.countDocuments({ role: "teacher" }),
         Enrollment.countDocuments({ status: "active" }),
-
         Payment.aggregate([
           {
             $group: {
@@ -1040,56 +1192,36 @@ app.get(
             },
           },
         ]),
-
         TeacherAttendance.aggregate([
           {
             $group: {
               _id: "$teacher",
               hours: { $sum: "$hours" },
               absences: {
-                $sum: {
-                  $cond: [{ $eq: ["$status", "absent"] }, 1, 0],
-                },
+                $sum: { $cond: [{ $eq: ["$status", "absent"] }, 1, 0] },
               },
             },
           },
           {
             $lookup: {
               from: "users",
-              let: { teacherId: "$_id" },
-              pipeline: [
-                {
-                  $match: {
-                    $expr: {
-                      $and: [
-                        { $eq: ["$_id", "$$teacherId"] },
-                        { $eq: ["$role", "teacher"] },
-                      ],
-                    },
-                  },
-                },
-                {
-                  $project: {
-                    fullName: 1,
-                    email: 1,
-                  },
-                },
-              ],
+              localField: "_id",
+              foreignField: "_id",
               as: "teacher",
             },
           },
+          { $unwind: { path: "$teacher", preserveNullAndEmptyArrays: true } },
           {
-            $unwind: {
-              path: "$teacher",
-              preserveNullAndEmptyArrays: true,
+            $project: {
+              hours: 1,
+              absences: 1,
+              "teacher.fullName": 1,
+              "teacher.email": 1,
             },
           },
-          {
-            $sort: { "teacher.fullName": 1 },
-          },
+          { $sort: { "teacher.fullName": 1 } },
         ]),
       ]);
-
     r.json({
       students,
       teachers,
@@ -1114,28 +1246,26 @@ app.get(
   ),
 );
 
-/* ---- levels ---- */
+/* ====================== LEVELS ====================== */
 app.get(
   "/api/levels",
   any,
-  wrap(async (q, r) =>
-    (async () => {
-      let levels = await Level.find().sort({ order: 1, _id: 1 }).lean();
-      if (q.u.role === "student") {
-        const count = await Enrollment.countDocuments({ student: q.u.id });
-        if (count) {
-          const active = await Enrollment.exists({
-            student: q.u.id,
-            status: "active",
-            $or: [{ endDate: null }, { endDate: { $gte: new Date() } }],
-          });
-          if (!active) levels = [];
-        }
+  wrap(async (q, r) => {
+    let levels = await Level.find().sort({ order: 1, _id: 1 }).lean();
+    if (q.u.role === "student") {
+      if (await Enrollment.countDocuments({ student: q.u.id })) {
+        const active = await Enrollment.exists({
+          student: q.u.id,
+          status: "active",
+          $or: [{ endDate: null }, { endDate: { $gte: new Date() } }],
+        });
+        if (!active) levels = [];
       }
-      return r.json(levels);
-    })(),
-  ),
+    }
+    r.json(levels);
+  }),
 );
+
 const lvl = (b) => {
   const m = Array.isArray(b.map) ? b.map.map(String) : [],
     j = m.join(""),
@@ -1182,184 +1312,105 @@ app.delete(
   }),
 );
 
-/* ---- assets saved on disk ---- */
-
-/* ---- persistent assets: Cloudinary + MongoDB ---- */
-
+/* ====================== SPRITES (Cloudinary + MongoDB) ====================== */
 const ENT = ["hero", "enemy", "npc"];
-
 const validEnt = (e) =>
   /^(hero|npc|enemy|enemy_[a-z0-9]{2,16})$/.test(String(e));
-
 const validImage = (url) =>
   /^data:image\/(png|jpeg|webp|gif);base64,/.test(url || "");
 
 async function uploadImage(dataUrl, folder) {
-  if (!validImage(dataUrl)) {
-    throw new Error("Invalid image");
-  }
-
+  if (!validImage(dataUrl)) throw new Error("Invalid image");
   const result = await cloudinary.uploader.upload(dataUrl, {
     folder,
     resource_type: "image",
     allowed_formats: ["png", "jpg", "jpeg", "webp", "gif"],
   });
-
-  return {
-    url: result.secure_url,
-    publicId: result.public_id,
-  };
+  return { url: result.secure_url, publicId: result.public_id };
 }
-
-/* ---- GET SPRITES ---- */
 
 app.get(
   "/api/sprites",
   wrap(async (q, r) => {
-    const out = {};
-    const ents = new Set(ENT);
-
-    const sprites = await SpriteAsset.find().lean();
-
-    for (const sprite of sprites) {
-      ents.add(sprite.ent);
-    }
-
-    for (const ent of ents) {
-      out[ent] = {};
-    }
-
-    for (const sprite of sprites) {
-      out[sprite.ent][sprite.state] = sprite.frames.map((frame) => frame.url);
-    }
-
-    const config = await SpriteConfig.findOne({
-      key: "main",
-    }).lean();
-
+    const out = {},
+      ents = new Set(ENT),
+      sprites = await SpriteAsset.find().lean();
+    for (const s of sprites) ents.add(s.ent);
+    for (const e of ents) out[e] = {};
+    for (const s of sprites) out[s.ent][s.state] = s.frames.map((f) => f.url);
+    const config = await SpriteConfig.findOne({ key: "main" }).lean();
     out._cfg = config?.config || {};
-
     r.json(out);
   }),
 );
-
-/* ---- SAVE SPRITE CONFIGURATION ---- */
 
 app.post(
   "/api/admin/sprite-config",
   educator,
   wrap(async (q, r) => {
     const { ent, s, x, y, ms } = q.body;
-
-    if (!validEnt(ent)) {
-      throw new Error("Bad request");
-    }
-
+    if (!validEnt(ent)) throw new Error("Bad request");
     const n = (v, a, b, d) => Math.min(b, Math.max(a, +v || d));
-
     const values = {
       s: n(s, 0.2, 3, 1),
       x: n(x, -1, 1, 0),
       y: n(y, -1, 1, 0),
       ms: n(ms, 30, 600, 130),
     };
-
     const config = await SpriteConfig.findOneAndUpdate(
       { key: "main" },
-      {
-        $set: {
-          [`config.${ent}`]: values,
-        },
-      },
-      {
-        upsert: true,
-        new: true,
-        setDefaultsOnInsert: true,
-      },
+      { $set: { [`config.${ent}`]: values } },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
-
     r.json(config.config[ent]);
   }),
 );
-
-/* ---- UPLOAD SPRITE FRAMES ---- */
 
 app.post(
   "/api/admin/sprites",
   educator,
   wrap(async (q, r) => {
     const { ent, state, frames } = q.body;
-
     if (
       !validEnt(ent) ||
       !/^[a-z_]{2,20}$/.test(state || "") ||
       !Array.isArray(frames) ||
       frames.length > 200
-    ) {
+    )
       throw new Error("Invalid sprite request");
-    }
-
-    for (const frame of frames) {
-      if (!validImage(frame)) {
-        throw new Error("Invalid sprite frame");
-      }
-    }
-
+    for (const f of frames)
+      if (!validImage(f)) throw new Error("Invalid sprite frame");
     const uploaded = [];
-
     try {
-      for (const frame of frames) {
-        const result = await uploadImage(
-          frame,
-          `codequest/sprites/${ent}/${state}`,
+      for (const f of frames)
+        uploaded.push(
+          await uploadImage(f, `codequest/sprites/${ent}/${state}`),
         );
-
-        uploaded.push({
-          url: result.url,
-          publicId: result.publicId,
-        });
-      }
-
       await SpriteAsset.findOneAndUpdate(
         { ent, state },
-        {
-          $set: {
-            frames: uploaded,
-          },
-        },
-        {
-          upsert: true,
-          new: true,
-        },
+        { $set: { frames: uploaded } },
+        { upsert: true, new: true },
       );
     } catch (error) {
-      // Clean up newly uploaded files if the operation fails.
       await Promise.allSettled(
-        uploaded.map((frame) => cloudinary.uploader.destroy(frame.publicId)),
+        uploaded.map((f) => cloudinary.uploader.destroy(f.publicId)),
       );
-
       throw error;
     }
-
     r.json({ ok: true });
   }),
 );
-
-/* ---- UPLOAD MAP BACKGROUND ---- */
 
 app.post(
   "/api/admin/map-image",
   educator,
   wrap(async (q, r) => {
     const result = await uploadImage(q.body.dataUrl, "codequest/maps");
-
-    r.json({
-      url: result.url,
-    });
+    r.json({ url: result.url });
   }),
 );
 
-/* ---- LPC character parts (clone the LPC generator repo into ./lpc) ---- */
+/* ====================== LPC character parts ====================== */
 let CAT = null;
 app.get("/api/lpc/catalog", (q, r) => {
   const root = path.join(__dirname, "lpc", "sheet_definitions");
@@ -1407,7 +1458,7 @@ app.get("/api/lpc/catalog", (q, r) => {
   r.json({ items: CAT });
 });
 
-/* ---- students ---- */
+/* ====================== STUDENTS (game admin) ====================== */
 app.get(
   "/api/admin/students",
   educator,
@@ -1429,7 +1480,7 @@ app.delete(
   }),
 );
 
-/* ---- first-run seed: 11 starter levels ---- */
+/* ====================== SEED ====================== */
 const R0 =
     "walk_right(n) · walk_left(n) · walk_up(n) · walk_down(n) · print(x)",
   R3 = R0 + " · walk(direction, n) · attack(direction, times) · say(text)",
@@ -1598,6 +1649,7 @@ const WORLD_SEED = [
     cfg: { hero: { x: 4, y: 3, size: 1.4 } },
   },
 ];
+
 mongoose
   .connect(MONGODB_URI)
   .then(async () => {
