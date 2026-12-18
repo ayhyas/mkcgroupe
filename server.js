@@ -1,4 +1,5 @@
 require("dotenv").config();
+const cloudinary = require("cloudinary").v2;
 const express = require("express"),
   mongoose = require("mongoose"),
   bcrypt = require("bcryptjs"),
