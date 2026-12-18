@@ -5,19 +5,38 @@ const express = require("express"),
   jwt = require("jsonwebtoken"),
   fs = require("fs"),
   path = require("path");
+
 const {
   MONGODB_URI,
   JWT_SECRET,
   ADMIN_NAME = "admin",
   ADMIN_PASSWORD,
   PORT = 3000,
+  CLOUDINARY_CLOUD_NAME,
+  CLOUDINARY_API_KEY,
+  CLOUDINARY_API_SECRET,
 } = process.env;
-if (!MONGODB_URI || !JWT_SECRET || !ADMIN_PASSWORD) {
-  console.error("Fill MONGODB_URI, JWT_SECRET and ADMIN_PASSWORD in .env");
+
+if (
+  !MONGODB_URI ||
+  !JWT_SECRET ||
+  !ADMIN_PASSWORD ||
+  !CLOUDINARY_CLOUD_NAME ||
+  !CLOUDINARY_API_KEY ||
+  !CLOUDINARY_API_SECRET
+) {
+  console.error("Missing required environment variables");
   process.exit(1);
 }
 
-const ASSETS = path.join(__dirname, "assets"); // sprites + map images are saved here, in the project folder
+cloudinary.config({
+  cloud_name: CLOUDINARY_CLOUD_NAME,
+  api_key: CLOUDINARY_API_KEY,
+  api_secret: CLOUDINARY_API_SECRET,
+});
+
+const ASSETS = path.join(__dirname, "assets");
+
 for (const d of ["sprites", "maps"])
   fs.mkdirSync(path.join(ASSETS, d), { recursive: true });
 
@@ -261,6 +280,43 @@ const Meta = mongoose.model(
   new mongoose.Schema({ k: String, v: Boolean }),
 );
 
+const SpriteAsset = mongoose.model(
+  "SpriteAsset",
+  new mongoose.Schema(
+    {
+      ent: { type: String, required: true },
+      state: { type: String, required: true },
+      frames: [
+        {
+          url: { type: String, required: true },
+          publicId: { type: String, required: true },
+        },
+      ],
+    },
+    { timestamps: true },
+  ),
+);
+
+SpriteAsset.schema.index({ ent: 1, state: 1 }, { unique: true });
+
+const SpriteConfig = mongoose.model(
+  "SpriteConfig",
+  new mongoose.Schema(
+    {
+      key: {
+        type: String,
+        unique: true,
+        default: "main",
+      },
+      config: {
+        type: mongoose.Schema.Types.Mixed,
+        default: {},
+      },
+    },
+    { minimize: false },
+  ),
+);
+
 const app = express();
 app.disable("x-powered-by");
 app.use((q, r, n) => {
@@ -284,7 +340,6 @@ const loginLimit = (q, r, n) => {
   loginAttempts.set(key, a);
   n();
 };
-app.use("/assets", express.static(ASSETS));
 app.use("/guides", express.static(path.join(__dirname, "guides"))); // PDF guides students download
 app.use("/lpc", express.static(path.join(__dirname, "lpc"))); // optional: LPC character parts (see README)
 app.use(express.static(path.join(__dirname, "public")));
@@ -1127,93 +1182,179 @@ app.delete(
 );
 
 /* ---- assets saved on disk ---- */
-const ENT = ["hero", "enemy", "npc"],
-  validEnt = (e) => /^(hero|npc|enemy|enemy_[a-z0-9]{2,16})$/.test(String(e)); // enemy_<kind> = extra enemy types (skeleton, wolf...)
-const saveImg = (url, file) => {
-  const m = /^data:image\/(png|jpeg|webp|gif);base64,(.+)$/.exec(url || "");
-  if (!m) throw new Error("Invalid image");
-  fs.writeFileSync(file, Buffer.from(m[2], "base64"));
-};
-const CFG = path.join(ASSETS, "sprites", "config.json");
-const readCfg = () => {
-  try {
-    return JSON.parse(fs.readFileSync(CFG, "utf8"));
-  } catch (e) {
-    return {};
+
+/* ---- persistent assets: Cloudinary + MongoDB ---- */
+
+const ENT = ["hero", "enemy", "npc"];
+
+const validEnt = (e) =>
+  /^(hero|npc|enemy|enemy_[a-z0-9]{2,16})$/.test(String(e));
+
+const validImage = (url) =>
+  /^data:image\/(png|jpeg|webp|gif);base64,/.test(url || "");
+
+async function uploadImage(dataUrl, folder) {
+  if (!validImage(dataUrl)) {
+    throw new Error("Invalid image");
   }
-};
-app.get("/api/sprites", (q, r) => {
-  const out = {};
-  const ents = new Set(ENT);
-  try {
-    fs.readdirSync(path.join(ASSETS, "sprites"), {
-      withFileTypes: true,
-    }).forEach((f) => f.isDirectory() && validEnt(f.name) && ents.add(f.name));
-  } catch (e) {}
-  for (const e of ents) {
-    out[e] = {};
-    const d = path.join(ASSETS, "sprites", e);
-    if (!fs.existsSync(d)) continue;
-    for (const s of fs.readdirSync(d)) {
-      const sd = path.join(d, s);
-      out[e][s] = fs
-        .readdirSync(sd)
-        .filter((f) => f.endsWith(".png"))
-        .sort((a, b) => parseInt(a) - parseInt(b))
-        .map(
-          (f) =>
-            `/assets/sprites/${e}/${s}/${f}?v=${fs.statSync(path.join(sd, f)).mtimeMs | 0}`,
-        );
+
+  const result = await cloudinary.uploader.upload(dataUrl, {
+    folder,
+    resource_type: "image",
+    allowed_formats: ["png", "jpg", "jpeg", "webp", "gif"],
+  });
+
+  return {
+    url: result.secure_url,
+    publicId: result.public_id,
+  };
+}
+
+/* ---- GET SPRITES ---- */
+
+app.get(
+  "/api/sprites",
+  wrap(async (q, r) => {
+    const out = {};
+    const ents = new Set(ENT);
+
+    const sprites = await SpriteAsset.find().lean();
+
+    for (const sprite of sprites) {
+      ents.add(sprite.ent);
     }
-  }
-  out._cfg = readCfg();
-  r.json(out);
-});
+
+    for (const ent of ents) {
+      out[ent] = {};
+    }
+
+    for (const sprite of sprites) {
+      out[sprite.ent][sprite.state] = sprite.frames.map((frame) => frame.url);
+    }
+
+    const config = await SpriteConfig.findOne({
+      key: "main",
+    }).lean();
+
+    out._cfg = config?.config || {};
+
+    r.json(out);
+  }),
+);
+
+/* ---- SAVE SPRITE CONFIGURATION ---- */
+
 app.post(
   "/api/admin/sprite-config",
   educator,
   wrap(async (q, r) => {
     const { ent, s, x, y, ms } = q.body;
-    if (!validEnt(ent)) throw new Error("Bad request");
-    const n = (v, a, b, d) => Math.min(b, Math.max(a, +v || d)),
-      c = readCfg();
-    c[ent] = {
+
+    if (!validEnt(ent)) {
+      throw new Error("Bad request");
+    }
+
+    const n = (v, a, b, d) => Math.min(b, Math.max(a, +v || d));
+
+    const values = {
       s: n(s, 0.2, 3, 1),
       x: n(x, -1, 1, 0),
       y: n(y, -1, 1, 0),
       ms: n(ms, 30, 600, 130),
     };
-    fs.writeFileSync(CFG, JSON.stringify(c));
-    r.json(c[ent]);
+
+    const config = await SpriteConfig.findOneAndUpdate(
+      { key: "main" },
+      {
+        $set: {
+          [`config.${ent}`]: values,
+        },
+      },
+      {
+        upsert: true,
+        new: true,
+        setDefaultsOnInsert: true,
+      },
+    );
+
+    r.json(config.config[ent]);
   }),
 );
+
+/* ---- UPLOAD SPRITE FRAMES ---- */
+
 app.post(
   "/api/admin/sprites",
   educator,
   wrap(async (q, r) => {
     const { ent, state, frames } = q.body;
+
     if (
       !validEnt(ent) ||
-      !/^[a-z_]{2,20}$/.test(state) ||
-      !Array.isArray(frames)
-    )
-      throw new Error("Bad request");
-    const sd = path.join(ASSETS, "sprites", ent, state);
-    fs.rmSync(sd, { recursive: true, force: true });
-    if (frames.length) {
-      fs.mkdirSync(sd, { recursive: true });
-      frames.forEach((u, i) => saveImg(u, path.join(sd, i + ".png")));
+      !/^[a-z_]{2,20}$/.test(state || "") ||
+      !Array.isArray(frames) ||
+      frames.length > 200
+    ) {
+      throw new Error("Invalid sprite request");
     }
+
+    for (const frame of frames) {
+      if (!validImage(frame)) {
+        throw new Error("Invalid sprite frame");
+      }
+    }
+
+    const uploaded = [];
+
+    try {
+      for (const frame of frames) {
+        const result = await uploadImage(
+          frame,
+          `codequest/sprites/${ent}/${state}`,
+        );
+
+        uploaded.push({
+          url: result.url,
+          publicId: result.publicId,
+        });
+      }
+
+      await SpriteAsset.findOneAndUpdate(
+        { ent, state },
+        {
+          $set: {
+            frames: uploaded,
+          },
+        },
+        {
+          upsert: true,
+          new: true,
+        },
+      );
+    } catch (error) {
+      // Clean up newly uploaded files if the operation fails.
+      await Promise.allSettled(
+        uploaded.map((frame) => cloudinary.uploader.destroy(frame.publicId)),
+      );
+
+      throw error;
+    }
+
     r.json({ ok: true });
   }),
 );
+
+/* ---- UPLOAD MAP BACKGROUND ---- */
+
 app.post(
   "/api/admin/map-image",
   educator,
   wrap(async (q, r) => {
-    const name = Date.now() + ".png";
-    saveImg(q.body.dataUrl, path.join(ASSETS, "maps", name));
-    r.json({ url: "/assets/maps/" + name });
+    const result = await uploadImage(q.body.dataUrl, "codequest/maps");
+
+    r.json({
+      url: result.url,
+    });
   }),
 );
 
